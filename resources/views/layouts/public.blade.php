@@ -2,6 +2,7 @@
 <html lang="en" class="scroll-smooth">
 <head>
   <meta charset="UTF-8" />
+  <meta name="yandex-verification" content="102f1d7967f5d7b6" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>@yield('title')</title>
   <link rel="icon" href="/favicon.ico" type="image/vnd.microsoft.icon" sizes="16x16 32x32 48x48">
