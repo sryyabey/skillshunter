@@ -123,17 +123,18 @@
           <ul class="space-y-2.5 text-xs text-muted leading-relaxed">
             <li class="flex items-start gap-2">
               <span class="text-emeraldTrust font-bold">✓</span>
-              <span>Our automated worker finds skills from public sources and drafts catalog pages.</span>
+              <span>FinderAI discovers public skill sources and checks them against existing records.</span>
             </li>
             <li class="flex items-start gap-2">
               <span class="text-emeraldTrust font-bold">✓</span>
-              <span>Catalog editors record listing approval when they choose to include a skill. Linked source files provide the original instructions when available.</span>
+              <span>ControllerAI reviews new drafts and their source material. Publication requires separate editorial approval.</span>
             </li>
             <li class="flex items-start gap-2">
               <span class="text-emeraldTrust font-bold">✓</span>
               <span>Readers can submit first-hand results. Reviews appear after moderation.</span>
             </li>
           </ul>
+          <a href="{{ route('how-we-list-skills') }}" class="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-emeraldTrust underline underline-offset-4">Read our full listing process</a>
         </div>
 
       </aside>

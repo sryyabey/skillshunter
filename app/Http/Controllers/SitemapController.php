@@ -20,6 +20,10 @@ class SitemapController extends Controller
         $xml->writeElement('loc', $origin.route('welcome', absolute: false));
         $xml->endElement();
 
+        $xml->startElement('url');
+        $xml->writeElement('loc', $origin.route('how-we-list-skills', absolute: false));
+        $xml->endElement();
+
         foreach (Skill::published()->select(['id', 'slug', 'updated_at'])->lazyById() as $skill) {
             $xml->startElement('url');
             $xml->writeElement('loc', $origin.route('detail', $skill->slug, absolute: false));

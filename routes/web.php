@@ -17,6 +17,8 @@ Route::get('/skills/{slug}', [SkillCatalogController::class, 'show'])->name('det
 
 Route::get('/skills/{slug}/download', [SkillCatalogController::class, 'download'])->name('skills.download');
 
+Route::view('/how-we-list-skills', 'about.how-we-list-skills')->name('how-we-list-skills');
+
 Route::view('/privacy', 'legal.privacy')->name('privacy');
 Route::view('/terms', 'legal.terms')->name('terms');
 
