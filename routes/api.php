@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\Public\V1\SkillController as PublicSkillController;
+use App\Http\Controllers\Api\V1\CommunityOpportunityController;
+use App\Http\Controllers\Api\V1\CommunitySourceController;
 use App\Http\Controllers\Api\V1\DiscoveryJobController;
 use App\Http\Controllers\Api\V1\SkillController;
 use App\Http\Controllers\Api\V1\SkillDiscoverySourceController;
@@ -8,6 +10,19 @@ use App\Http\Controllers\Api\V1\SkillQualityReviewController;
 use App\Http\Controllers\Api\V1\SkillWorkerStatusController;
 use App\Http\Middleware\AuthenticateSkillIntegration;
 use Illuminate\Support\Facades\Route;
+
+Route::prefix('v1/community')->name('api.v1.community.')
+    ->middleware(['throttle:60,1,community-ai', AuthenticateSkillIntegration::class.':community_token'])
+    ->group(function (): void {
+        Route::get('/capabilities', [CommunitySourceController::class, 'capabilities'])->name('capabilities');
+        Route::get('/sources', [CommunitySourceController::class, 'index'])->name('sources.index');
+        Route::get('/skills', [CommunityOpportunityController::class, 'skills'])->name('skills.index');
+        Route::get('/opportunities', [CommunityOpportunityController::class, 'index'])->name('opportunities.index');
+        Route::post('/opportunities', [CommunityOpportunityController::class, 'store'])->name('opportunities.store');
+        Route::post('/opportunities/claim', [CommunityOpportunityController::class, 'claim'])->name('opportunities.claim');
+        Route::get('/opportunities/{opportunity}', [CommunityOpportunityController::class, 'show'])->whereNumber('opportunity')->name('opportunities.show');
+        Route::patch('/opportunities/{opportunity}', [CommunityOpportunityController::class, 'complete'])->whereNumber('opportunity')->name('opportunities.complete');
+    });
 
 Route::prefix('public/v1')->name('api.public.v1.')
     ->middleware('throttle:60,1,public-catalog')
