@@ -1,0 +1,4 @@
+interface:
+  display_name: "SkillsHunter"
+  short_description: "Find suitable agent skills and use your chosen workflow"
+  default_prompt: "Use $skillshunter to find suitable skills for my task, explain the tradeoffs, and apply the skill I choose."
