@@ -4,12 +4,20 @@ use App\Http\Controllers\Api\Public\V1\SkillController as PublicSkillController;
 use App\Http\Controllers\Api\V1\CommunityOpportunityController;
 use App\Http\Controllers\Api\V1\CommunitySourceController;
 use App\Http\Controllers\Api\V1\DiscoveryJobController;
+use App\Http\Controllers\Api\V1\RiskAiSyncController;
 use App\Http\Controllers\Api\V1\SkillController;
 use App\Http\Controllers\Api\V1\SkillDiscoverySourceController;
 use App\Http\Controllers\Api\V1\SkillQualityReviewController;
 use App\Http\Controllers\Api\V1\SkillWorkerStatusController;
 use App\Http\Middleware\AuthenticateSkillIntegration;
 use Illuminate\Support\Facades\Route;
+
+Route::prefix('v1/riskai')->name('api.v1.riskai.')
+    ->middleware(['throttle:60,1,riskai-sync', AuthenticateSkillIntegration::class.':quality_token'])
+    ->group(function (): void {
+        Route::get('/capabilities', [RiskAiSyncController::class, 'capabilities'])->name('capabilities');
+        Route::post('/sync', [RiskAiSyncController::class, 'store'])->name('sync');
+    });
 
 Route::prefix('v1/community')->name('api.v1.community.')
     ->middleware(['throttle:60,1,community-ai', AuthenticateSkillIntegration::class.':community_token'])
