@@ -22,6 +22,7 @@ class SkillDiscoverySourceController extends Controller
             'sources' => DB::table('skill_discovered_sources')->count(),
             'pending_review' => Skill::whereIn('id', DB::table('skill_discovered_sources')->select('skill_id'))
                 ->whereNull('ai_reviewed_at')->whereNull('ai_review_rejected_at')->count(),
+            'pending_source_updates' => Skill::whereNotNull('pending_source_update')->count(),
         ]);
     }
 
@@ -40,12 +41,19 @@ class SkillDiscoverySourceController extends Controller
         $identity = SkillSourceReference::identity($reference);
 
         return DB::transaction(function () use ($data, $reference, $hash, $identity): JsonResponse {
-            $existing = DB::table('skill_discovered_sources')->where('identity_hash', $identity)->orWhere('content_hash', $hash)->first();
+            $existing = DB::table('skill_discovered_sources')->where('identity_hash', $identity)->first()
+                ?? DB::table('skill_discovered_sources')->where('content_hash', $hash)->first();
             if ($existing) {
+                if ($existing->content_hash !== $hash && $existing->identity_hash === $identity && $existing->skill_id) {
+                    $this->queueUpdate($existing->skill_id, $data, $hash);
+                }
+
                 return response()->json(['data' => ['status' => $existing->content_hash === $hash ? 'existing' : 'changed', 'skill_id' => $existing->skill_id]]);
             }
             $knownSkill = Skill::query()->where('source_identity_hash', $identity)->first();
             if ($knownSkill && $knownSkill->source_content_hash !== $hash) {
+                $this->queueUpdate($knownSkill->id, $data, $hash);
+
                 return response()->json(['data' => ['status' => 'changed', 'skill_id' => $knownSkill->id]]);
             }
             $known = $knownSkill?->id ?? Skill::where('source_content_hash', $hash)->value('id');
@@ -75,5 +83,17 @@ class SkillDiscoverySourceController extends Controller
 
             return response()->json(['data' => ['status' => 'created', 'skill_id' => $skill->id]], 201);
         }, attempts: 3);
+    }
+
+    private function queueUpdate(int $skillId, array $source, string $hash): void
+    {
+        $skill = Skill::query()->lockForUpdate()->findOrFail($skillId);
+        // Keep one stable candidate until an editor accepts or dismisses it.
+        if ($skill->pending_source_update !== null || $skill->source_content_hash === $hash) {
+            return;
+        }
+        $skill->forceFill(['pending_source_update' => [
+            ...$source, 'content_hash' => $hash, 'discovered_at' => now()->toISOString(),
+        ]])->save();
     }
 }

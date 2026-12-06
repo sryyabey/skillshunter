@@ -35,7 +35,7 @@
         <ul class="list-disc pl-5 space-y-2">
           <li>Known source files are recognized by their platform, repository, and file path.</li>
           <li>Matching content is treated as a duplicate, including copies found in different repositories or on different platforms.</li>
-          <li>Changes to a known source are flagged rather than automatically replacing the existing catalog entry.</li>
+          <li>Changes to a known source are saved in an update queue for an editor to compare and accept, rather than automatically replacing the existing catalog entry.</li>
         </ul>
         <p>These checks help reduce duplicate listings. Similar names alone do not establish that two skills are the same.</p>
       </section>
@@ -57,12 +57,12 @@
           <li>Preparing titles, summaries, categories, and documented examples based on the source.</li>
         </ul>
         <p>We do not execute repository code or commands during this review. Automated checks can miss issues or flag legitimate behavior, so they are not a safety certification.</p>
-        <p>A record with detected issues or insufficient evidence may be rejected or deferred for further review. It is not automatically published.</p>
+        <p>Static findings and incomplete scans are advisory notes for editors. Requirements such as API access, external services, or scripts do not by themselves disqualify a skill. Sources without usable instructions can be rejected; new listings are not automatically published.</p>
       </section>
 
       <section aria-labelledby="approval-heading" class="space-y-3">
         <h2 id="approval-heading" class="font-serif text-2xl text-ink">5. Require editorial approval before publication</h2>
-        <p>Completing the automated review leaves the record as a draft. Publication requires a separate editorial approval.</p>
+        <p>New listings remain drafts until an editor approves publication. For an existing published listing, AI suggestions are kept separately until an editor accepts them; the current listing stays available.</p>
         <p>Catalog descriptions are grounded in the available source material. We retain the original source link so you can inspect the instructions and requirements yourself.</p>
       </section>
 

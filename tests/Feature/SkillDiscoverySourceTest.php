@@ -55,6 +55,10 @@ class SkillDiscoverySourceTest extends TestCase
         $this->postJson('/api/v1/discovery-sources', $this->source(text: '# Changed instructions'))
             ->assertOk()->assertJsonPath('data.status', 'changed');
         $this->assertDatabaseHas('skills', ['source_markdown' => "# Useful skill\nDo a task."]);
+        $skill = Skill::firstOrFail();
+        $this->assertSame('# Changed instructions', $skill->pending_source_update['source_markdown']);
+        $this->postJson('/api/v1/discovery-sources', $this->source(text: '# A later change'))->assertOk();
+        $this->assertSame('# Changed instructions', $skill->refresh()->pending_source_update['source_markdown']);
     }
 
     public function test_a_new_revision_of_an_existing_catalog_source_is_reported_without_duplication(): void

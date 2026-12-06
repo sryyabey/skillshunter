@@ -27,7 +27,7 @@ class SkillQualityReviewTest extends TestCase
         config(['skill-integration.quality_token' => self::TOKEN, 'skill-integration.token' => str_repeat('i', 40)]);
     }
 
-    public function test_worker_claims_oldest_source_and_saves_changes_as_reviewed_draft(): void
+    public function test_worker_saves_suggestions_without_changing_a_published_listing(): void
     {
         Skill::factory()->create(['created_at' => now()->subDays(3)]);
         $old = Skill::factory()->published()->create([
@@ -56,14 +56,15 @@ class SkillQualityReviewTest extends TestCase
             'editor_note' => 'The setup requires Example CLI.',
             'setup_tip' => 'Install Example CLI.',
             'sample_input' => 'Example request.',
-        ]])->assertOk()->assertJsonPath('data.ai_reviewed', true)->assertJsonPath('data.is_published', false);
+        ]])->assertOk()->assertJsonPath('data.ai_reviewed', true)->assertJsonPath('data.is_published', true);
 
         $old->refresh();
-        $this->assertSame('The setup requires Example CLI.', $old->editor_note);
-        $this->assertFalse($old->is_published);
-        $this->assertNull($old->verified_at);
+        $this->assertSame('Previous editorial note.', $old->editor_note);
+        $this->assertTrue($old->is_published);
+        $this->assertNotNull($old->verified_at);
         $this->assertNotNull($old->ai_reviewed_at);
-        $this->assertSame('Example request.', $old->sample_input);
+        $this->assertNull($old->sample_input);
+        $this->assertTrue($old->ai_review_details['pending']);
         $this->assertNull($old->sample_output);
         $this->assertSame(true, $old->ai_review_details['was_published']);
         $this->assertSame($old->source_url, $old->ai_review_details['source_url']);
@@ -107,10 +108,13 @@ class SkillQualityReviewTest extends TestCase
             'lease_token' => $lease,
             'changes' => ['setup_tip' => 'Install Example CLI.'],
             'source_revision' => ['url' => "https://github.com/example/skills/blob/{$commit}/SKILL.md", 'commit' => $commit],
-        ])->assertOk()->assertJsonPath('data.is_published', false);
+        ])->assertOk()->assertJsonPath('data.is_published', true);
         $skill->refresh();
-        $this->assertSame($raw, $skill->source_markdown);
-        $this->assertSame($commit, $skill->source_commit);
+        $this->assertNotSame($raw, $skill->source_markdown);
+        $this->assertTrue($skill->is_published);
+        $this->assertTrue($skill->ai_review_details['pending']);
+        $this->assertNull($skill->source_commit);
+        $this->assertSame($commit, $skill->ai_review_details['source_commit']);
         $this->assertTrue($skill->ai_review_details['was_published']);
         $this->assertNotNull($skill->ai_reviewed_at);
     }

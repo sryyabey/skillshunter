@@ -50,7 +50,7 @@ class SkillSecurityRejectionTest extends TestCase
         ]];
     }
 
-    public function test_an_already_reviewed_published_skill_can_be_targeted_and_rejected_as_a_draft(): void
+    public function test_security_findings_cannot_automatically_unpublish_a_catalog_listing(): void
     {
         $unrelated = Skill::factory()->published()->create(['created_at' => now()->subDay()]);
         $target = $this->target();
@@ -62,13 +62,12 @@ class SkillSecurityRejectionTest extends TestCase
         $this->postJson(self::ENDPOINT.'/'.$target->id.'/reject', [
             'lease_token' => $lease,
             'reason' => 'Security review required: unverified endpoint.',
-        ])->assertOk()->assertJsonPath('data.status', 'rejected');
+        ])->assertUnprocessable()->assertJsonValidationErrors('reason');
         $target->refresh();
-        $this->assertFalse($target->is_published);
-        $this->assertNotNull($target->ai_review_rejected_at);
-        $this->assertSame('Security review required: unverified endpoint.', $target->ai_review_rejection_reason);
-        $this->assertNull($target->verified_at);
-        $this->assertNull($target->approved_by);
+        $this->assertTrue($target->is_published);
+        $this->assertNull($target->ai_review_rejected_at);
+        $this->assertNotNull($target->verified_at);
+        $this->assertNotNull($target->approved_by);
         $this->assertTrue($unrelated->refresh()->is_published);
         $this->assertNull($unrelated->ai_review_lease_until);
     }

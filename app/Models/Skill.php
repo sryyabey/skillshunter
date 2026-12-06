@@ -40,6 +40,7 @@ class Skill extends Model
 
             $sourceChanged = $skill->exists && $skill->isDirty(['source_url', 'source_commit', 'source_markdown']);
             if ($sourceChanged) {
+                $skill->pending_source_update = null;
                 $skill->ai_review_rejected_at = null;
                 $skill->ai_review_rejection_reason = null;
                 $skill->ai_reviewed_at = null;
@@ -88,6 +89,7 @@ class Skill extends Model
             'ai_reviewed_at' => 'datetime',
             'ai_review_rejected_at' => 'datetime',
             'ai_review_details' => 'array',
+            'pending_source_update' => 'array',
             'ai_review_lease_until' => 'datetime',
             'is_published' => 'boolean',
             'use_cases' => 'array',

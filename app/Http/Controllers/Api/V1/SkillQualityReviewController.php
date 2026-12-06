@@ -23,7 +23,8 @@ class SkillQualityReviewController extends Controller
 
     public function capabilities(): JsonResponse
     {
-        return response()->json(['api_version' => 2, 'targeted_security_claim' => true]);
+        return response()->json(['api_version' => 2, 'targeted_security_claim' => true,
+            'catalog_review_version' => 1, 'security_mode' => 'report_only']);
     }
 
     public function claim(Request $request): JsonResponse
@@ -91,6 +92,10 @@ class SkillQualityReviewController extends Controller
             'reason' => ['required', 'string', 'max:255'],
         ]);
 
+        if (str_starts_with($data['reason'], 'Security review required')) {
+            throw ValidationException::withMessages(['reason' => 'Security findings are advisory. Record them with the catalog review instead.']);
+        }
+
         return DB::transaction(function () use ($skill, $data): JsonResponse {
             $record = Skill::query()->lockForUpdate()->findOrFail($skill);
             $this->assertLease($record, $data['lease_token']);
@@ -129,6 +134,16 @@ class SkillQualityReviewController extends Controller
             'changes.setup_tip' => ['nullable', 'string', 'max:4000'],
             'changes.sample_input' => ['required_with:changes.sample_output', 'nullable', 'string', 'max:30000'],
             'changes.sample_output' => ['nullable', 'string', 'max:30000'],
+            'security_review' => ['sometimes', 'array:mode,coverage_complete,coverage_issue,findings,scanner_version'],
+            'security_review.mode' => ['required_with:security_review', 'in:report_only'],
+            'security_review.coverage_complete' => ['required_with:security_review', 'boolean'],
+            'security_review.coverage_issue' => ['nullable', 'string', 'max:255'],
+            'security_review.scanner_version' => ['required_with:security_review', 'string', 'max:80'],
+            'security_review.findings' => ['present_with:security_review', 'array', 'max:100'],
+            'security_review.findings.*' => ['array:code,path,line'],
+            'security_review.findings.*.code' => ['required', 'string', 'max:100'],
+            'security_review.findings.*.path' => ['required', 'string', 'max:1000'],
+            'security_review.findings.*.line' => ['required', 'integer', 'min:1'],
         ]);
 
         $revision = $data['source_revision'] ?? null;
@@ -142,6 +157,8 @@ class SkillQualityReviewController extends Controller
         return DB::transaction(function () use ($skill, $data, $revision, $sourceMarkdown): JsonResponse {
             $record = Skill::query()->lockForUpdate()->findOrFail($skill);
             $this->assertLease($record, $data['lease_token']);
+            $original = $record->getAttributes();
+            $wasPublished = $record->is_published;
 
             $changes = $data['changes'];
             $source = str_replace("\r\n", "\n", $sourceMarkdown ?? $record->source_markdown ?? '');
@@ -186,20 +203,20 @@ class SkillQualityReviewController extends Controller
                     $record->category_id = $category->id;
                 }
             }
-            $wasPublished = $record->is_published;
-            if ($record->isDirty(['source_url', 'source_commit', 'source_markdown'])) {
+            if ($wasPublished) {
+                $record->setRawAttributes($original);
+            } elseif ($record->isDirty(['source_url', 'source_commit', 'source_markdown'])) {
                 $record->save();
             }
             $record->forceFill([
                 'ai_review_details' => [
-                    'source_url' => $record->source_url,
-                    'source_commit' => $record->source_commit,
+                    'source_url' => $revision['url'] ?? $record->source_url,
+                    'source_commit' => $revision['commit'] ?? $record->source_commit,
                     'was_published' => $wasPublished,
                     'changes' => $diff,
+                    'pending' => $wasPublished && $diff !== [],
+                    'security_review' => $data['security_review'] ?? null,
                 ],
-                'is_published' => false,
-                'verified_at' => null,
-                'approved_by' => null,
                 'ai_reviewed_at' => now(),
                 'ai_review_lease_hash' => null,
                 'ai_review_lease_until' => null,
@@ -208,7 +225,7 @@ class SkillQualityReviewController extends Controller
             return response()->json(['data' => [
                 'id' => $record->id,
                 'ai_reviewed' => true,
-                'is_published' => false,
+                'is_published' => $record->is_published,
                 'ai_reviewed_at' => $record->ai_reviewed_at->toISOString(),
             ]]);
         }, attempts: 3);

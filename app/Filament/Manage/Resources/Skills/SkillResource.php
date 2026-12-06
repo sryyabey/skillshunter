@@ -4,6 +4,7 @@ namespace App\Filament\Manage\Resources\Skills;
 
 use App\Filament\Manage\Resources\Skills\Pages\ManageSkills;
 use App\Models\Skill;
+use App\Support\CatalogReview;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -91,6 +92,10 @@ class SkillResource extends Resource
                 IconColumn::make('ai_reviewed')->label('AI reviewed')->boolean()
                     ->state(fn (Skill $record): bool => $record->ai_reviewed_at !== null),
                 TextColumn::make('ai_reviewed_at')->label('AI reviewed on')->dateTime()->sortable()->toggleable(isToggledHiddenByDefault: true),
+                IconColumn::make('pending_edits')->label('Editorial suggestions')->boolean()
+                    ->state(fn (Skill $record): bool => (bool) ($record->ai_review_details['pending'] ?? false)),
+                IconColumn::make('pending_source')->label('Source update')->boolean()
+                    ->state(fn (Skill $record): bool => $record->pending_source_update !== null),
                 TextColumn::make('ai_review_rejected_at')->label('AI source rejected on')->dateTime()->sortable()->placeholder('—'),
                 TextColumn::make('ai_review_rejection_reason')->label('Source rejection reason')->wrap()->toggleable(),
                 TextColumn::make('verified_at')->label('Listing approved on')->date()->sortable(),
@@ -121,6 +126,35 @@ class SkillResource extends Resource
             ])
             ->recordActions([
                 EditAction::make(),
+                Action::make('approveCatalogEdits')
+                    ->label('Accept editorial suggestions')
+                    ->authorize('update')
+                    ->visible(fn (Skill $record): bool => (bool) ($record->ai_review_details['pending'] ?? false))
+                    ->requiresConfirmation()
+                    ->modalDescription('Review the before/after changes under AI review details before accepting. The publication status will be preserved.')
+                    ->action(fn (Skill $record) => CatalogReview::approveEdits($record, Filament::auth()->id()))
+                    ->successNotificationTitle('Editorial suggestions applied'),
+                Action::make('reviewSourceUpdate')
+                    ->label('Review source update')
+                    ->authorize('update')
+                    ->visible(fn (Skill $record): bool => $record->pending_source_update !== null)
+                    ->modalWidth(Width::FiveExtraLarge)
+                    ->modalSubmitActionLabel('Accept source update')
+                    ->schema([
+                        TextEntry::make('current_commit')->state(fn (Skill $record): ?string => $record->source_commit),
+                        TextEntry::make('new_commit')->state(fn (Skill $record): ?string => $record->pending_source_update['source_commit'] ?? null),
+                        TextEntry::make('current_source')->state(fn (Skill $record): ?string => $record->source_markdown)
+                            ->extraAttributes(['class' => 'whitespace-pre-wrap'])->columnSpanFull(),
+                        TextEntry::make('new_source')->state(fn (Skill $record): ?string => $record->pending_source_update['source_markdown'] ?? null)
+                            ->extraAttributes(['class' => 'whitespace-pre-wrap'])->columnSpanFull(),
+                    ])
+                    ->action(fn (Skill $record) => CatalogReview::acceptSourceUpdate($record, Filament::auth()->id()))
+                    ->successNotificationTitle('Source updated; queued for editorial review'),
+                Action::make('dismissSourceUpdate')
+                    ->label('Dismiss source update')->authorize('update')
+                    ->visible(fn (Skill $record): bool => $record->pending_source_update !== null)
+                    ->requiresConfirmation()
+                    ->action(fn (Skill $record) => $record->forceFill(['pending_source_update' => null])->save()),
                 Action::make('aiReviewDetails')
                     ->label('AI review details')
                     ->icon(Heroicon::OutlinedClipboardDocumentList)
@@ -131,6 +165,9 @@ class SkillResource extends Resource
                     ->modalSubmitAction(false)
                     ->schema([
                         TextEntry::make('ai_reviewed_at')->label('Reviewed on')->dateTime(),
+                        TextEntry::make('security_advisory')->label('Static checks (advisory only)')
+                            ->state(fn (Skill $record): string => json_encode($record->ai_review_details['security_review'] ?? [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES))
+                            ->extraAttributes(['class' => 'whitespace-pre-wrap'])->columnSpanFull(),
                         TextEntry::make('previous_publication_status')->label('Before review')
                             ->state(fn (Skill $record): ?string => isset($record->ai_review_details['was_published'])
                                 ? ($record->ai_review_details['was_published'] ? 'Published' : 'Draft') : null)
