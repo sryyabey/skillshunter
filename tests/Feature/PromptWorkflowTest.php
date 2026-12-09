@@ -157,6 +157,40 @@ class PromptWorkflowTest extends TestCase
         $this->assertNull($prompt->approved_by);
     }
 
+    public function test_publication_explains_missing_reviews_and_source_approval(): void
+    {
+        $this->editor();
+        $prompt = Prompt::factory()->create();
+        $prompt->source->update(['reuse_approved' => false, 'is_enabled' => false]);
+        $this->assertSame([
+            'Source is disabled.',
+            'Source content reuse is not approved.',
+            'Quality review: pending; passed required.',
+            'Risk review: pending; low required.',
+        ], $prompt->publicationBlockers());
+
+        try {
+            $prompt->update(['is_published' => true]);
+            $this->fail('Publication should be blocked.');
+        } catch (ValidationException $exception) {
+            $message = $exception->errors()['is_published'][0];
+            foreach ($prompt->publicationBlockers() as $reason) {
+                $this->assertStringContainsString($reason, $message);
+            }
+        }
+        $this->assertFalse($prompt->refresh()->is_published);
+    }
+
+    public function test_publication_distinguishes_unapproved_url_from_review_failures(): void
+    {
+        $prompt = Prompt::factory()->create(['source_url' => 'https://other.example.com/prompt']);
+        $prompt->forceFill(['quality_status' => 'passed', 'risk_status' => 'high'])->save();
+        $this->assertSame([
+            'Prompt URL is outside the approved source URL.',
+            'Risk review: high; low required.',
+        ], $prompt->publicationBlockers());
+    }
+
     public function test_discovery_deduplicates_source_identity_and_normalized_template(): void
     {
         $source = $this->source();

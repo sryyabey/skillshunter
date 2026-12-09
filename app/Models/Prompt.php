@@ -50,9 +50,9 @@ class Prompt extends Model
                 ]);
             }
             if ($prompt->is_published) {
-                $source = PromptSource::find($prompt->prompt_source_id);
-                if (! $source?->allowsUrl($prompt->source_url) || $prompt->quality_status !== 'passed' || $prompt->risk_status !== 'low') {
-                    throw ValidationException::withMessages(['is_published' => 'Publication requires an approved source, passed quality review and low risk report.']);
+                $blockers = $prompt->publicationBlockers();
+                if ($blockers !== []) {
+                    throw ValidationException::withMessages(['is_published' => implode(' ', $blockers)]);
                 }
                 if (! $prompt->getOriginal('is_published')) {
                     if (! Auth::user()?->can('update', $prompt)) {
@@ -63,6 +63,34 @@ class Prompt extends Model
                 }
             }
         });
+    }
+
+    /** @return list<string> */
+    public function publicationBlockers(): array
+    {
+        $blockers = [];
+        $source = PromptSource::find($this->prompt_source_id);
+        if (! $source) {
+            $blockers[] = 'Source is missing.';
+        } else {
+            if (! $source->is_enabled) {
+                $blockers[] = 'Source is disabled.';
+            }
+            if (! $source->reuse_approved) {
+                $blockers[] = 'Source content reuse is not approved.';
+            }
+            if ($source->is_enabled && $source->reuse_approved && ! $source->allowsUrl($this->source_url)) {
+                $blockers[] = 'Prompt URL is outside the approved source URL.';
+            }
+        }
+        if ($this->quality_status !== 'passed') {
+            $blockers[] = "Quality review: {$this->quality_status}; passed required.";
+        }
+        if ($this->risk_status !== 'low') {
+            $blockers[] = "Risk review: {$this->risk_status}; low required.";
+        }
+
+        return $blockers;
     }
 
     public static function fingerprint(string $template): string

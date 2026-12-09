@@ -74,6 +74,9 @@ class PromptResource extends Resource
             TextColumn::make('title')->searchable(), TextColumn::make('category')->badge(),
             TextColumn::make('language'), TextColumn::make('quality_status')->badge(), TextColumn::make('risk_status')->badge(),
             TextColumn::make('is_published')->label('Published')->formatStateUsing(fn (bool $state): string => $state ? 'Yes' : 'No'),
+            TextColumn::make('publication_check')->label('Publication check')
+                ->state(fn (Prompt $record): string => implode(' ', $record->publicationBlockers()) ?: 'Ready to publish')
+                ->wrap()->toggleable(),
             TextColumn::make('revision'), TextColumn::make('updated_at')->dateTime()->sortable(),
         ])->filters([
             SelectFilter::make('category')->options(Prompt::CATEGORIES),
