@@ -31,7 +31,7 @@ class ManagePanelProvider extends PanelProvider
             ->path('manage')
             ->brandName('SkillsHunter')
             ->sidebarCollapsibleOnDesktop()
-            ->navigationGroups(['Catalog', 'Community', 'Access Control'])
+            ->navigationGroups(['Catalog', 'Prompts', 'Community', 'Access Control'])
             ->userMenuItems([
                 MenuItem::make()
                     ->label('View public site')

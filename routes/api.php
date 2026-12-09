@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\Api\Public\V1\PromptController;
 use App\Http\Controllers\Api\Public\V1\SkillController as PublicSkillController;
 use App\Http\Controllers\Api\V1\CommunityOpportunityController;
 use App\Http\Controllers\Api\V1\CommunitySourceController;
 use App\Http\Controllers\Api\V1\DiscoveryJobController;
+use App\Http\Controllers\Api\V1\PromptWorkflowController;
 use App\Http\Controllers\Api\V1\RiskAiSyncController;
 use App\Http\Controllers\Api\V1\SkillController;
 use App\Http\Controllers\Api\V1\SkillDiscoverySourceController;
@@ -65,3 +67,21 @@ Route::prefix('v1/skill-quality-reviews')->name('api.v1.skill-quality-reviews.')
 
 Route::post('/v1/worker-status/controller', [SkillWorkerStatusController::class, 'controller'])
     ->middleware(['throttle:60,1,skill-quality-review', AuthenticateSkillIntegration::class.':quality_token']);
+
+// Separate credentials prevent discovery workers from submitting quality or risk verdicts.
+foreach (['discovery' => 'prompt_finder_token', 'quality' => 'prompt_quality_token', 'risk' => 'prompt_risk_token'] as $stage => $tokenKey) {
+    Route::prefix('v1/prompts/'.$stage)->name('api.v1.prompts.'.$stage.'.')
+        ->middleware(['throttle:60,1,prompt-workers', AuthenticateSkillIntegration::class.':'.$tokenKey])
+        ->group(function () use ($stage): void {
+            Route::get('/capabilities', [PromptWorkflowController::class, 'capabilities'])->defaults('stage', $stage)->name('capabilities');
+            Route::post('/claim', [PromptWorkflowController::class, 'claim'])->defaults('stage', $stage)->name('claim');
+            Route::patch('/jobs/{job}', [PromptWorkflowController::class, 'complete'])->whereNumber('job')->defaults('stage', $stage)->name('complete');
+            Route::get('/runs/{run}', [PromptWorkflowController::class, 'run'])->whereUuid('run')->defaults('stage', $stage)->name('run');
+        });
+}
+
+Route::prefix('public/v1/prompts')->name('api.public.v1.prompts.')->middleware('throttle:60,1,public-prompts')->group(function (): void {
+    Route::get('/', [PromptController::class, 'index'])->name('index');
+    Route::get('/{slug}', [PromptController::class, 'show'])->name('show');
+    Route::post('/{slug}/render', [PromptController::class, 'render'])->name('render');
+});
