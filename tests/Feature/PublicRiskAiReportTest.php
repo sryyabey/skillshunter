@@ -60,4 +60,34 @@ class PublicRiskAiReportTest extends TestCase
         $skill->update(['is_published' => false]);
         $this->get(route('detail', $skill->slug))->assertNotFound();
     }
+
+    public function test_report_remains_visible_after_the_skill_slug_changes(): void
+    {
+        $skill = Skill::factory()->published()->create();
+        RiskAiResult::factory()->create([
+            'skill_id' => $skill->id, 'skill_slug' => 'previous-catalog-slug',
+            'status' => 'flagged_for_review', 'risk_level' => 'high',
+        ]);
+
+        $this->get(route('detail', $skill->slug))->assertOk()
+            ->assertSee('Findings to review')->assertSee('High-priority review finding');
+    }
+
+    public function test_unlinked_report_can_match_by_slug_but_another_skills_report_cannot(): void
+    {
+        $skill = Skill::factory()->published()->create();
+        $other = Skill::factory()->create();
+        $report = RiskAiResult::factory()->create([
+            'skill_id' => $other->id, 'skill_slug' => $skill->slug,
+            'status' => 'flagged_for_review',
+        ]);
+
+        $this->get(route('detail', $skill->slug))->assertOk()
+            ->assertSee('No RiskAI report available');
+
+        $report->update(['skill_id' => null]);
+
+        $this->get(route('detail', $skill->slug))->assertOk()
+            ->assertSee('Findings to review');
+    }
 }

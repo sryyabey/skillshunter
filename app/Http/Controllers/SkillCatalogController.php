@@ -180,7 +180,11 @@ class SkillCatalogController extends Controller
             'skill' => $skill,
             'riskReport' => RiskAiResult::query()
                 ->join('risk_ai_runs', 'risk_ai_runs.id', '=', 'risk_ai_results.risk_ai_run_id')
-                ->where('risk_ai_results.skill_slug', $skill->slug)
+                ->where(fn (Builder $query) => $query
+                    ->where('risk_ai_results.skill_id', $skill->id)
+                    ->orWhere(fn (Builder $query) => $query
+                        ->whereNull('risk_ai_results.skill_id')
+                        ->where('risk_ai_results.skill_slug', $skill->slug)))
                 ->orderByDesc('risk_ai_runs.started_at')->orderByDesc('risk_ai_runs.id')
                 ->select('risk_ai_results.*')->first(),
             'verdict' => $verdict,
