@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Public\V1\SkillController as PublicSkillController;
 use App\Http\Controllers\Api\V1\CommunityOpportunityController;
 use App\Http\Controllers\Api\V1\CommunitySourceController;
 use App\Http\Controllers\Api\V1\DiscoveryJobController;
+use App\Http\Controllers\Api\V1\OrchestratorController;
 use App\Http\Controllers\Api\V1\PromptWorkflowController;
 use App\Http\Controllers\Api\V1\RiskAiSyncController;
 use App\Http\Controllers\Api\V1\SkillController;
@@ -85,3 +86,10 @@ Route::prefix('public/v1/prompts')->name('api.public.v1.prompts.')->middleware('
     Route::get('/{slug}', [PromptController::class, 'show'])->name('show');
     Route::post('/{slug}/render', [PromptController::class, 'render'])->name('render');
 });
+
+Route::prefix('v1/orchestrator')->name('api.v1.orchestrator.')
+    ->middleware(['throttle:60,1,orchestrator', AuthenticateSkillIntegration::class.':quality_token'])
+    ->group(function (): void {
+        Route::get('/snapshot', [OrchestratorController::class, 'snapshot'])->name('snapshot');
+        Route::post('/prompt-discovery', [OrchestratorController::class, 'seedPrompts'])->name('prompt-discovery');
+    });
