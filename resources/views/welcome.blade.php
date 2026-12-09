@@ -88,6 +88,16 @@
       </search>
     </div>
   </section>
+  <section aria-labelledby="prompt-library-heading" class="max-w-6xl mx-auto px-4 sm:px-6 pt-8">
+    <div class="rounded-2xl border border-borderline bg-[#F3F1EC] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center gap-6 sm:justify-between">
+      <div class="max-w-2xl">
+        <p class="text-xs font-mono text-emeraldTrust mb-2">THE PROMPT LIBRARY</p>
+        <h2 id="prompt-library-heading" class="font-serif text-2xl sm:text-3xl mb-2">Start with the right words.</h2>
+        <p class="text-sm text-muted leading-relaxed">Find ready-to-use prompts for games, Excel, images, writing and everyday work. Open a prompt, make it yours, and copy it into your AI tool.</p>
+      </div>
+      <a href="{{ route('prompts.index') }}" class="inline-flex shrink-0 min-h-12 items-center justify-center rounded-xl bg-emeraldTrust px-5 text-sm font-semibold text-white hover:bg-ink">Explore prompts <span aria-hidden="true" class="ml-3">→</span></a>
+    </div>
+  </section>
   <div id="skill-directory" class="mx-auto max-w-6xl scroll-mt-24 px-4 py-10 sm:px-6">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
       <div id="catalog-results" class="lg:col-span-8 space-y-6">

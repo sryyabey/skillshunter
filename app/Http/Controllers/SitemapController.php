@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Prompt;
 use App\Models\Skill;
 use Illuminate\Http\Response;
 use XMLWriter;
@@ -23,6 +24,26 @@ class SitemapController extends Controller
         $xml->startElement('url');
         $xml->writeElement('loc', $origin.route('how-we-list-skills', absolute: false));
         $xml->endElement();
+
+        $xml->startElement('url');
+        $xml->writeElement('loc', $origin.route('prompts.index', absolute: false));
+        $xml->endElement();
+
+        foreach (Prompt::published()->select('category')->distinct()->pluck('category') as $category) {
+            if (! array_key_exists($category, Prompt::CATEGORIES)) {
+                continue;
+            }
+            $xml->startElement('url');
+            $xml->writeElement('loc', $origin.route('prompts.index', ['category' => $category], absolute: false));
+            $xml->endElement();
+        }
+
+        foreach (Prompt::published()->select(['id', 'slug', 'updated_at'])->lazyById() as $prompt) {
+            $xml->startElement('url');
+            $xml->writeElement('loc', $origin.route('prompts.show', $prompt->slug, absolute: false));
+            $xml->writeElement('lastmod', $prompt->updated_at->toAtomString());
+            $xml->endElement();
+        }
 
         foreach (Skill::published()->select(['id', 'slug', 'updated_at'])->lazyById() as $skill) {
             $xml->startElement('url');

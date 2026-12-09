@@ -1,0 +1,30 @@
+const button = document.getElementById('copy-prompt');
+const target = document.getElementById('prompt-text');
+const status = document.getElementById('copy-status');
+let timer;
+let lastMessage = '';
+
+async function copyPrompt() {
+    let message;
+    try {
+        await navigator.clipboard.writeText(target.innerText);
+        message = 'Copied';
+    } catch {
+        message = 'Copy failed. Select the prompt text and copy it manually.';
+    }
+    clearTimeout(timer);
+    if (message === lastMessage) message += '\u00A0';
+    lastMessage = message;
+    status.textContent = message;
+    timer = setTimeout(() => { status.textContent = ''; }, 5000);
+}
+
+if (button && target && status) {
+    if ('CommandEvent' in window) {
+        target.addEventListener('command', event => {
+            if (event.command === '--copy' && event.source === button) copyPrompt();
+        });
+    } else {
+        button.addEventListener('click', copyPrompt);
+    }
+}

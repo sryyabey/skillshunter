@@ -1,12 +1,17 @@
 <?php
 
 use App\Http\Controllers\LlmsController;
+use App\Http\Controllers\PromptCatalogController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\SkillCatalogController;
 use App\Http\Controllers\SkillMarkdownController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [SkillCatalogController::class, 'index'])->name('welcome');
+Route::get('/prompts', [PromptCatalogController::class, 'index'])->name('prompts.index');
+Route::get('/prompts/{slug}', [PromptCatalogController::class, 'show'])->name('prompts.show');
+Route::post('/prompts/{slug}/preview', [PromptCatalogController::class, 'preview'])
+    ->middleware('throttle:30,1')->name('prompts.preview');
 Route::get('/compare', [SkillCatalogController::class, 'compare'])->name('skills.compare');
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('/llms.txt', LlmsController::class)

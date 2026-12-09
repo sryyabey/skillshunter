@@ -53,7 +53,9 @@
         <span class="font-serif text-xl font-semibold tracking-tight text-ink">skillshunter<span class="text-emeraldTrust">.net</span></span>
       </a>
 
-      <nav aria-label="Primary" class="hidden xl:flex items-center gap-5 text-sm font-medium text-muted">
+      <nav aria-label="Primary" class="flex flex-wrap items-center gap-4 text-sm font-medium text-muted">
+        <a href="{{ route('welcome') }}" @if (request()->routeIs('welcome')) aria-current="page" @endif class="hover:text-emeraldTrust">Skills</a>
+        <a href="{{ route('prompts.index') }}" @if (request()->routeIs('prompts.*')) aria-current="page" @endif class="{{ request()->routeIs('prompts.*') ? 'text-emeraldTrust' : 'hover:text-emeraldTrust' }}">Prompts</a>
         @yield('navigation')
       </nav>
 

@@ -443,10 +443,11 @@ class SkillCatalogTest extends TestCase
         $xml = simplexml_load_string($response->getContent());
 
         $this->assertSame('http://www.sitemaps.org/schemas/sitemap/0.9', $xml->getNamespaces()['']);
-        $this->assertCount(3, $xml->url);
+        $this->assertCount(4, $xml->url);
         $this->assertSame('https://skillshunter.net/', (string) $xml->url[0]->loc);
         $this->assertSame('https://skillshunter.net/how-we-list-skills', (string) $xml->url[1]->loc);
-        $this->assertSame('https://skillshunter.net/skills/public-skill', (string) $xml->url[2]->loc);
-        $this->assertSame($published->updated_at->toAtomString(), (string) $xml->url[2]->lastmod);
+        $this->assertSame('https://skillshunter.net/prompts', (string) $xml->url[2]->loc);
+        $this->assertSame('https://skillshunter.net/skills/public-skill', (string) $xml->url[3]->loc);
+        $this->assertSame($published->updated_at->toAtomString(), (string) $xml->url[3]->lastmod);
     }
 }
