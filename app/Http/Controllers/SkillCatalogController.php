@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Review;
+use App\Models\RiskAiResult;
 use App\Models\Skill;
 use App\Models\SkillSuggestion;
 use Illuminate\Database\Eloquent\Builder;
@@ -177,6 +178,11 @@ class SkillCatalogController extends Controller
 
         return view('detail', [
             'skill' => $skill,
+            'riskReport' => RiskAiResult::query()
+                ->join('risk_ai_runs', 'risk_ai_runs.id', '=', 'risk_ai_results.risk_ai_run_id')
+                ->where('risk_ai_results.skill_slug', $skill->slug)
+                ->orderByDesc('risk_ai_runs.started_at')->orderByDesc('risk_ai_runs.id')
+                ->select('risk_ai_results.*')->first(),
             'verdict' => $verdict,
             'ratingSummary' => $ratingSummary,
             'visitorRating' => $visitorRating,

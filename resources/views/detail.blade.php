@@ -58,6 +58,7 @@ SKILL #{{ $skill->id }} @if ($skill->version) • VERSION {{ $skill->version }} 
 @section('navigation')
 <a href="{{ route('welcome') }}" class="hover:text-emeraldTrust transition-colors">← All Skills</a>
         <a href="#system-instructions" class="hover:text-emeraldTrust transition-colors">System Instructions</a>
+        <a href="#riskai-report" class="hover:text-emeraldTrust transition-colors">RiskAI Report</a>
         <a href="#reviews" class="hover:text-emeraldTrust transition-colors">Community Reviews @if ($skill->approved_reviews_count) ({{ $skill->approved_reviews_count }}) @endif</a>
 @endsection
 
@@ -185,6 +186,7 @@ SKILL #{{ $skill->id }} @if ($skill->version) • VERSION {{ $skill->version }} 
             @endif
           </section>
         @endif
+        @include('catalog.riskai-report')
         <section id="system-instructions" class="space-y-3">
           <h2 class="font-serif text-2xl font-medium text-ink">{{ $hasSource ? 'SKILL.md' : 'System Instructions' }}</h2>
           @if ($hasSource && $sourceUrl)
