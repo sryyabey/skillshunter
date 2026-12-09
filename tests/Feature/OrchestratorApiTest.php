@@ -8,6 +8,7 @@ use App\Models\PromptSource;
 use App\Models\Skill;
 use App\Services\PromptWorkflow;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class OrchestratorApiTest extends TestCase
@@ -62,5 +63,34 @@ class OrchestratorApiTest extends TestCase
         $this->withToken(str_repeat('q', 64))->getJson('/api/v1/orchestrator/snapshot')->assertJsonPath('data.skills.quality_ready', 1);
         $skill->forceFill(['ai_review_lease_until' => now()->addMinutes(40)])->save();
         $this->getJson('/api/v1/orchestrator/snapshot')->assertJsonPath('data.skills.quality_ready', 0)->assertJsonPath('data.skills.quality_pending', 1);
+    }
+
+    public function test_manual_prompt_request_is_idempotent_and_separate_from_daily_work(): void
+    {
+        config(['skill-integration.quality_token' => str_repeat('q', 64), 'skill-integration.prompt_finder_token' => str_repeat('f', 64)]);
+        $source = PromptSource::create(['name' => 'prompts.chat', 'url' => 'https://github.com/f/prompts.chat', 'license' => 'CC0-1.0', 'is_enabled' => true, 'reuse_approved' => true]);
+        $daily = app(PromptWorkflow::class)->queueDiscovery($source, null, 100);
+        $payload = ['day' => '2026-12-09', 'limit' => 5, 'request_id' => (string) Str::uuid(), 'topic' => 'Excel'];
+        $response = $this->withToken(str_repeat('q', 64))->postJson('/api/v1/orchestrator/prompt-discovery', $payload)->assertOk();
+        $manualId = $response->json('data.job_id');
+        $run = $response->json('data.run_id');
+        $this->assertNotSame($daily->id, $manualId);
+        $this->postJson('/api/v1/orchestrator/prompt-discovery', $payload)->assertJsonPath('data.job_id', $manualId);
+        $this->assertDatabaseCount('prompt_jobs', 2);
+        $this->getJson('/api/v1/orchestrator/snapshot?run_id='.$run)->assertJsonPath('data.prompts.discovery.ready', 1);
+        $this->withToken(str_repeat('f', 64))->postJson('/api/v1/prompts/discovery/claim', ['run_id' => $run])->assertOk()->assertJsonPath('data.id', $manualId)->assertJsonPath('data.topic', 'Excel');
+        $this->assertDatabaseHas('prompt_jobs', ['id' => $daily->id, 'status' => 'queued', 'attempts' => 0]);
+    }
+
+    public function test_manual_skill_scope_returns_only_requested_records(): void
+    {
+        config(['skill-integration.quality_token' => str_repeat('q', 64)]);
+        $source = ['source_url' => 'https://github.com/example/repo/blob/'.str_repeat('a', 40).'/SKILL.md', 'source_commit' => str_repeat('a', 40), 'source_markdown' => '# Real source instructions'];
+        $wanted = Skill::factory()->create($source);
+        Skill::factory()->create($source);
+        $this->withToken(str_repeat('q', 64))->getJson('/api/v1/orchestrator/snapshot?scoped_skills=1&skill_ids[]='.$wanted->id)
+            ->assertOk()->assertJsonPath('data.skills.quality_ready', 1)->assertJsonPath('data.skills.quality_target.skill_slug', $wanted->slug)
+            ->assertJsonPath('data.skills.quality_target.source_revision.sha256', hash('sha256', $wanted->source_markdown));
+        $this->getJson('/api/v1/orchestrator/snapshot?scoped_skills=1')->assertJsonPath('data.skills.quality_ready', 0);
     }
 }

@@ -8,13 +8,14 @@ use App\Models\Prompt;
 use App\Models\PromptJob;
 use App\Services\PromptWorkflow;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class PromptWorkflowController extends Controller
 {
     public function capabilities(): JsonResponse
     {
         return response()->json(['data' => [
-            'version' => 1, 'stages' => ['discovery', 'quality', 'risk'], 'categories' => Prompt::CATEGORIES,
+            'version' => 1, 'scoped_claims' => true, 'stages' => ['discovery', 'quality', 'risk'], 'categories' => Prompt::CATEGORIES,
             'lease_minutes' => config('prompts.lease_minutes'), 'max_attempts' => config('prompts.max_attempts'),
             'max_results' => config('prompts.max_results'), 'publication' => 'editor_only',
             'template_variable_syntax' => '{{name}}',
@@ -27,9 +28,11 @@ class PromptWorkflowController extends Controller
         ]]);
     }
 
-    public function claim(string $stage, PromptWorkflow $workflow): JsonResponse
+    public function claim(Request $request, string $stage, PromptWorkflow $workflow): JsonResponse
     {
-        return response()->json(['data' => $workflow->claim($stage)]);
+        $data = $request->validate(['run_id' => ['sometimes', 'uuid']]);
+
+        return response()->json(['data' => $workflow->claim($stage, $data['run_id'] ?? null)]);
     }
 
     public function complete(CompletePromptJobRequest $request, int $job, string $stage, PromptWorkflow $workflow): JsonResponse

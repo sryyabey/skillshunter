@@ -62,9 +62,9 @@ class PromptWorkflow
         });
     }
 
-    public function claim(string $stage): ?array
+    public function claim(string $stage, ?string $runId = null): ?array
     {
-        return DB::transaction(function () use ($stage): ?array {
+        return DB::transaction(function () use ($stage, $runId): ?array {
             $max = config('prompts.max_attempts');
             PromptJob::where('stage', $stage)->whereIn('status', ['queued', 'running'])
                 ->where('attempts', '>=', $max)
@@ -76,7 +76,7 @@ class PromptWorkflow
                 ->whereNotNull('prompt_id')->whereHas('prompt', fn (Builder $query) => $query->whereColumn('prompts.revision', '!=', 'prompt_jobs.prompt_revision'))
                 ->update(['status' => 'cancelled', 'lease_hash' => null, 'lease_until' => null]);
 
-            $job = PromptJob::where('stage', $stage)->where('attempts', '<', $max)
+            $job = PromptJob::where('stage', $stage)->when($runId !== null, fn (Builder $query) => $query->where('run_id', $runId))->where('attempts', '<', $max)
                 ->whereHas('source', fn (Builder $source) => $source->where('is_enabled', true)->where('reuse_approved', true))
                 ->where(fn (Builder $query) => $query
                     ->where(fn (Builder $queued) => $queued->where('status', 'queued')->where(fn (Builder $available) => $available->whereNull('available_at')->orWhere('available_at', '<=', now())))
