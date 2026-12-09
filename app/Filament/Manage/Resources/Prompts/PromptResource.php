@@ -7,6 +7,8 @@ use App\Models\Prompt;
 use App\Services\PromptWorkflow;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -23,6 +25,8 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 use UnitEnum;
 
 class PromptResource extends Resource
@@ -83,6 +87,31 @@ class PromptResource extends Resource
                     app(PromptWorkflow::class)->queueReview($record);
                     Notification::make()->title('Review queued or already scheduled')->success()->send();
                 }),
+        ])->toolbarActions([
+            BulkActionGroup::make([
+                BulkAction::make('publish')
+                    ->label('Publish')
+                    ->authorizeIndividualRecords('update')
+                    ->requiresConfirmation()
+                    ->modalDescription('Publish selected prompts that have passed quality review, have low risk and an approved source. Ineligible prompts will be skipped.')
+                    ->action(function (Collection $records, BulkAction $action): void {
+                        foreach ($records as $prompt) {
+                            try {
+                                if (! $prompt->update(['is_published' => true])) {
+                                    $action->reportBulkProcessingFailure();
+                                }
+                            } catch (ValidationException $exception) {
+                                $reason = $exception->validator->errors()->first();
+                                $action->reportBulkProcessingFailure($reason, fn (int $count): string => "{$count} skipped. {$reason}");
+                            }
+                        }
+                    })
+                    ->successNotificationTitle('Prompts published')
+                    ->failureNotificationTitle(fn (int $successCount, int $failureCount): string => "{$successCount} published, {$failureCount} skipped")
+                    ->missingBulkAuthorizationFailureNotificationMessage(fn (int $failureCount): string => "{$failureCount} skipped due to permissions.")
+                    ->missingBulkProcessingFailureNotificationMessage(fn (int $failureCount): string => "{$failureCount} could not be saved.")
+                    ->deselectRecordsAfterCompletion(),
+            ]),
         ])->defaultSort('id', 'desc');
     }
 

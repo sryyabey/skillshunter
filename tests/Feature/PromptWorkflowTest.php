@@ -115,6 +115,48 @@ class PromptWorkflowTest extends TestCase
         $this->assertFalse($prompt->refresh()->is_published);
     }
 
+    public function test_bulk_publish_skips_ineligible_prompts_and_records_editor_approval(): void
+    {
+        $editor = $this->editor();
+        $first = Prompt::factory()->create();
+        $pending = Prompt::factory()->create();
+        $highRisk = Prompt::factory()->create();
+        $unapproved = Prompt::factory()->create();
+        $last = Prompt::factory()->create();
+        foreach ([$first, $highRisk, $unapproved, $last] as $prompt) {
+            $prompt->forceFill(['quality_status' => 'passed', 'risk_status' => 'low'])->save();
+        }
+        $highRisk->forceFill(['risk_status' => 'high'])->save();
+        $unapproved->source->update(['reuse_approved' => false]);
+
+        Livewire::test(ManagePrompts::class)
+            ->callTableBulkAction('publish', [$first, $pending, $highRisk, $unapproved, $last])
+            ->assertHasNoTableBulkActionErrors();
+
+        foreach ([$first, $last] as $prompt) {
+            $this->assertTrue($prompt->refresh()->is_published);
+            $this->assertSame($editor->id, $prompt->approved_by);
+            $this->assertNotNull($prompt->approved_at);
+        }
+        foreach ([$pending, $highRisk, $unapproved] as $prompt) {
+            $this->assertFalse($prompt->refresh()->is_published);
+            $this->assertNull($prompt->approved_by);
+        }
+    }
+
+    public function test_bulk_publish_requires_editor_update_permission(): void
+    {
+        $editor = $this->editor();
+        $editor->revokePermissionTo('Update:Prompt');
+        $prompt = Prompt::factory()->create();
+        $prompt->forceFill(['quality_status' => 'passed', 'risk_status' => 'low'])->save();
+
+        Livewire::test(ManagePrompts::class)->callTableBulkAction('publish', [$prompt]);
+
+        $this->assertFalse($prompt->refresh()->is_published);
+        $this->assertNull($prompt->approved_by);
+    }
+
     public function test_discovery_deduplicates_source_identity_and_normalized_template(): void
     {
         $source = $this->source();
