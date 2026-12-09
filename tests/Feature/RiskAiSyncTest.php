@@ -145,4 +145,44 @@ class RiskAiSyncTest extends TestCase
         Livewire::test(ManageRiskAiRuns::class)->assertForbidden();
         Livewire::test(ManageRiskAiResults::class)->assertForbidden();
     }
+
+    public function test_panel_filters_publication_findings_and_scan_coverage(): void
+    {
+        $run = RiskAiRun::factory()->create();
+        $published = Skill::factory()->published()->create();
+        $draft = Skill::factory()->create();
+        $visible = RiskAiResult::factory()->create([
+            'risk_ai_run_id' => $run->id, 'skill_id' => $published->id,
+            'skill_slug' => $published->slug, 'findings_count' => 2, 'coverage_complete' => true,
+        ]);
+        $unpublished = RiskAiResult::factory()->create([
+            'risk_ai_run_id' => $run->id, 'skill_id' => $draft->id,
+            'skill_slug' => $draft->slug, 'coverage_complete' => false,
+        ]);
+        $missing = RiskAiResult::factory()->create(['risk_ai_run_id' => $run->id]);
+        $user = User::factory()->create();
+        $user->assignRole(Role::create(['name' => 'panel_user']));
+        $user->givePermissionTo(Permission::create(['name' => 'ViewAny:Skill']));
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('manage'));
+
+        $page = Livewire::test(ManageRiskAiResults::class)->assertSuccessful()
+            ->assertCanSeeTableRecords([$visible, $unpublished, $missing])
+            ->filterTable('publication_status', 'published')
+            ->assertCanSeeTableRecords([$visible])->assertCanNotSeeTableRecords([$unpublished, $missing])
+            ->filterTable('publication_status', 'unpublished')
+            ->assertCanSeeTableRecords([$unpublished])->assertCanNotSeeTableRecords([$visible, $missing])
+            ->filterTable('publication_status', 'missing')
+            ->assertCanSeeTableRecords([$missing])->assertCanNotSeeTableRecords([$visible, $unpublished]);
+
+        $page->resetTableFilters()->filterTable('has_findings', true)
+            ->assertCanSeeTableRecords([$visible])->assertCanNotSeeTableRecords([$unpublished, $missing])
+            ->filterTable('has_findings', false)
+            ->assertCanSeeTableRecords([$unpublished, $missing])->assertCanNotSeeTableRecords([$visible]);
+
+        $page->resetTableFilters()->filterTable('coverage_complete', true)
+            ->assertCanSeeTableRecords([$visible])->assertCanNotSeeTableRecords([$unpublished, $missing])
+            ->filterTable('coverage_complete', false)
+            ->assertCanSeeTableRecords([$unpublished, $missing])->assertCanNotSeeTableRecords([$visible]);
+    }
 }
