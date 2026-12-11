@@ -286,7 +286,7 @@ class PromptWorkflowTest extends TestCase
     {
         $this->seed(PromptSourcesSeeder::class);
         $this->seed(PromptSourcesSeeder::class);
-        $this->assertDatabaseCount('prompt_sources', 1);
+        $this->assertDatabaseCount('prompt_sources', 3);
         $this->assertFalse(PromptSource::first()->reuse_approved);
         $this->artisan('shield:generate', [
             '--resource' => 'PromptResource,PromptSourceResource,PromptJobResource',

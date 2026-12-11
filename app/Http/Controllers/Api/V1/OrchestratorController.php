@@ -60,7 +60,7 @@ class OrchestratorController extends Controller
                 'risk_ready' => $risk->count(), 'risk_next' => (clone $risk)->orderBy('ai_reviewed_at')->orderBy('id')->value('slug'),
             ],
             'prompts' => $promptQueues,
-            'prompt_source_available' => PromptSource::where('url', 'https://github.com/f/prompts.chat')->where('is_enabled', true)->where('reuse_approved', true)->exists(),
+            'prompt_source_available' => PromptSource::supported()->where('is_enabled', true)->where('reuse_approved', true)->exists(),
         ]]);
     }
 
@@ -70,18 +70,19 @@ class OrchestratorController extends Controller
             'day' => ['required', 'date_format:Y-m-d'], 'limit' => ['required', 'integer', 'min:1', 'max:100'],
             'request_id' => ['sometimes', 'uuid'], 'topic' => ['sometimes', 'nullable', 'string', 'max:200'],
         ]);
-        $source = PromptSource::where('url', 'https://github.com/f/prompts.chat')->where('is_enabled', true)->where('reuse_approved', true)->first();
-        if (! $source) {
-            return response()->json(['data' => ['status' => 'no_approved_source']]);
-        }
 
-        return DB::transaction(function () use ($source, $data): JsonResponse {
-            $source = PromptSource::lockForUpdate()->findOrFail($source->id);
-            abort_unless($source->is_enabled && $source->reuse_approved, 409);
-            $hash = hash('sha256', isset($data['request_id']) ? 'manual:'.$data['request_id'].':'.$source->id : 'orchestrator:'.$data['day'].':'.$source->id);
+        return DB::transaction(function () use ($data): JsonResponse {
+            $hash = hash('sha256', isset($data['request_id']) ? 'manual:'.$data['request_id'] : 'orchestrator:'.$data['day']);
             $runId = substr($hash, 0, 8).'-'.substr($hash, 8, 4).'-4'.substr($hash, 13, 3).'-a'.substr($hash, 17, 3).'-'.substr($hash, 20, 12);
             $marker = PromptJob::where('run_id', $runId)->where('stage', 'discovery')->first();
             if (! $marker) {
+                $source = PromptSource::supported()->where('is_enabled', true)->where('reuse_approved', true)
+                    ->orderBy(PromptJob::select('created_at')->whereColumn('prompt_source_id', 'prompt_sources.id')
+                        ->where('stage', 'discovery')->latest('id')->limit(1))
+                    ->orderBy('id')->lockForUpdate()->first();
+                if (! $source) {
+                    return response()->json(['data' => ['status' => 'no_approved_source']]);
+                }
                 $active = isset($data['request_id']) ? null : PromptJob::where('prompt_source_id', $source->id)->where('stage', 'discovery')->whereIn('status', ['queued', 'running'])->first();
                 $marker = PromptJob::create(['run_id' => $runId, 'stage' => 'discovery', 'prompt_source_id' => $source->id, 'result_limit' => $data['limit'], 'topic' => $data['topic'] ?? null]);
                 if ($active) {

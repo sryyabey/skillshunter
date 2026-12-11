@@ -7,6 +7,7 @@ use App\Models\PromptJob;
 use App\Models\PromptSource;
 use App\Models\Skill;
 use App\Services\PromptWorkflow;
+use Database\Seeders\PromptSourcesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -54,6 +55,24 @@ class OrchestratorApiTest extends TestCase
         $job->forceFill(['status' => 'completed'])->save();
         $this->postJson('/api/v1/orchestrator/prompt-discovery', ['day' => '2026-12-09', 'limit' => 100])->assertJsonPath('data.job_id', $job->id);
         $this->assertSame(0, PromptJob::where('status', 'queued')->count());
+    }
+
+    public function test_prompt_sources_rotate_without_breaking_request_idempotency(): void
+    {
+        config(['skill-integration.quality_token' => str_repeat('q', 64)]);
+        $this->seed(PromptSourcesSeeder::class);
+        $sources = PromptSource::where('is_enabled', true)->orderBy('id')->get();
+        $this->assertCount(2, $sources);
+        $ids = [];
+        foreach (['2026-12-11', '2026-12-12'] as $day) {
+            $payload = ['day' => $day, 'limit' => 5];
+            $first = $this->withToken(str_repeat('q', 64))->postJson('/api/v1/orchestrator/prompt-discovery', $payload)->assertOk()->json('data.job_id');
+            $this->postJson('/api/v1/orchestrator/prompt-discovery', $payload)->assertOk()->assertJsonPath('data.job_id', $first);
+            $ids[] = PromptJob::findOrFail($first)->prompt_source_id;
+        }
+        $this->assertSame($sources->pluck('id')->all(), $ids);
+        $this->getJson('/api/v1/orchestrator/snapshot')->assertJsonPath('data.prompt_source_available', true);
+        $this->assertDatabaseCount('prompt_jobs', 2);
     }
 
     public function test_skill_queue_readiness_respects_review_leases(): void

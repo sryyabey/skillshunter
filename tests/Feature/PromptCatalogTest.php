@@ -54,6 +54,18 @@ class PromptCatalogTest extends TestCase
             ->assertSee('page=2', false);
     }
 
+    public function test_mit_prompt_keeps_its_license_notice_in_public_html_and_api(): void
+    {
+        $prompt = $this->publish();
+        $prompt->source->update(['license' => 'MIT', 'license_notes' => 'Copyright (c) Example. MIT permission notice.']);
+        $this->actingAs(User::firstOrFail());
+        $prompt->refresh()->update(['is_published' => true]);
+        $this->get(route('prompts.show', $prompt->slug))->assertOk()->assertSee('id="prompt-license-notice"', false)
+            ->assertSee('Copyright (c) Example. MIT permission notice.');
+        $this->getJson('/api/public/v1/prompts/'.$prompt->slug)->assertOk()
+            ->assertJsonPath('data.source.license_notice', 'Copyright (c) Example. MIT permission notice.');
+    }
+
     public function test_empty_library_has_an_honest_empty_state(): void
     {
         $this->get('/prompts')->assertOk()->assertSee('The library is getting ready.');

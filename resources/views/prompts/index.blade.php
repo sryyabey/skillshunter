@@ -66,7 +66,7 @@
         </div>
       @endforelse
     </div>
-    <div class="mt-8">{{ $prompts->links() }}</div>
+    <div class="mt-8">{{ $prompts->links('pagination::tailwind') }}</div>
   </section>
   <p class="mt-10 text-xs text-muted leading-relaxed">Published prompts receive quality and risk reviews plus editorial approval. Reviews do not guarantee accuracy, safety or results. Check the output before using it.</p>
 </div>

@@ -7,7 +7,9 @@ let lastMessage = '';
 async function copyPrompt() {
     let message;
     try {
-        await navigator.clipboard.writeText(target.innerText);
+        const licenseNotice = document.getElementById('prompt-license-notice');
+        const text = target.innerText + (licenseNotice ? '\n\n' + licenseNotice.innerText : '');
+        await navigator.clipboard.writeText(text);
         message = 'Copied';
     } catch {
         message = 'Copy failed. Select the prompt text and copy it manually.';
