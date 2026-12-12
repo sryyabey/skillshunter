@@ -24,6 +24,7 @@
     <section class="space-y-2">
       <h2 class="font-serif text-2xl text-ink">External services</h2>
       <p>The site loads fonts from Google Fonts and styles from the Tailwind CSS CDN. Your browser connects to these services and sends technical information such as its IP address. Original skill links lead to external sites, which have their own privacy practices.</p>
+      <p>We also load Google Tag Manager to manage measurement tags. Your browser connects to Google when the container loads. The information collected by measurement tags depends on the tags enabled in the container.</p>
     </section>
 
     <section class="space-y-2">

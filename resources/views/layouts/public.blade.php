@@ -2,6 +2,15 @@
 <html lang="en" class="scroll-smooth">
 <head>
   <meta charset="UTF-8" />
+  <!-- Google Tag Manager -->
+  <script>
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.fetchPriority='low';j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-TXS83LFJ');
+  </script>
+  <!-- End Google Tag Manager -->
   <meta name="yandex-verification" content="102f1d7967f5d7b6" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>@yield('title')</title>
@@ -35,6 +44,10 @@
   </script>
 </head>
 <body class="min-h-screen flex flex-col bg-paper text-ink font-sans antialiased selection:bg-emeraldTrust selection:text-white">
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TXS83LFJ"
+  height="0" width="0" style="display:none;visibility:hidden" title="Google Tag Manager"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
   @hasSection('status-message')
     <div class="border-b border-borderline bg-[#F3F1EC] text-xs text-muted">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
