@@ -183,9 +183,9 @@
         <input id="suggest-title" name="title" value="{{ old('title') }}" required maxlength="160" class="px-3 py-2 border border-borderline rounded-lg">
         <label for="suggest-author">Your name</label>
         <input id="suggest-author" name="author" value="{{ old('author') }}" required maxlength="100" class="px-3 py-2 border border-borderline rounded-lg">
-        <label for="suggest-github">GitHub SKILL.md link</label>
-        <input id="suggest-github" name="github_url" type="url" value="{{ old('github_url') }}" required maxlength="2048" placeholder="https://github.com/owner/repo/blob/main/path/SKILL.md" class="px-3 py-2 border border-borderline rounded-lg">
-        <p class="text-xs text-muted">Link directly to a public SKILL.md file. Use a commit permalink if the branch name contains slashes.</p>
+        <label for="suggest-github">GitHub repository, folder or SKILL.md link</label>
+        <input id="suggest-github" name="github_url" type="url" value="{{ old('github_url') }}" required maxlength="2048" placeholder="https://github.com/owner/repository" class="px-3 py-2 border border-borderline rounded-lg">
+        <p class="text-xs text-muted">Use a public GitHub repository, folder, or direct SKILL.md link. If it contains multiple skills, we may ask for a direct file link. For branch names containing slashes, use a commit permalink.</p>
         <label for="suggest-body">What should this skill help with?</label>
         <textarea id="suggest-body" name="body" required maxlength="3000" rows="3" class="px-3 py-2 border border-borderline rounded-lg">{{ old('body') }}</textarea>
         <p class="text-xs text-muted">We use your submission to evaluate the suggested skill. See the <a class="text-emeraldTrust underline" href="{{ route('privacy') }}">Privacy Notice</a>.</p>

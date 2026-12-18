@@ -9,6 +9,7 @@ use App\Models\RiskAiRun;
 use App\Models\Skill;
 use App\Models\SkillSuggestion;
 use App\Models\User;
+use App\Support\GitHubSuggestionSource;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -51,6 +52,30 @@ class SuggestionWorkflowTest extends TestCase
             ->assertSessionHasErrors('github_url');
         $this->post(route('suggestions.store'), $data)->assertSessionHasNoErrors();
         $this->assertDatabaseHas('skill_suggestions', ['github_url' => $data['github_url'], 'review_status' => 'new']);
+    }
+
+    public function test_submission_accepts_repository_and_folder_links_and_rejects_unsafe_paths(): void
+    {
+        $data = SkillSuggestion::factory()->make()->toArray();
+        foreach (['https://github.com/baala3/chibi-illustrations', 'https://github.com/baala3/chibi-illustrations/tree/'.str_repeat('a', 40), 'https://github.com/baala3/chibi-illustrations/tree/main/chibi-illustrations'] as $url) {
+            $this->post(route('suggestions.store'), [...$data, 'github_url' => $url])->assertSessionHasNoErrors();
+            $this->assertDatabaseHas('skill_suggestions', ['github_url' => $url]);
+        }
+        foreach (['https://github.com.evil.test/owner/repo', 'https://github.com/owner/repo/tree/main/../secret', 'https://github.com/owner/repo/issues/1'] as $url) {
+            $this->post(route('suggestions.store'), [...$data, 'github_url' => $url])->assertSessionHasErrors('github_url');
+        }
+    }
+
+    public function test_repository_source_matching_respects_commit_and_folder(): void
+    {
+        $commit = str_repeat('a', 40);
+        $actual = "https://github.com/owner/repo/blob/{$commit}/skills/demo/SKILL.md";
+        $source = GitHubSuggestionSource::class;
+        $this->assertTrue($source::matchesPinnedSource('https://github.com/owner/repo', $actual, $commit));
+        $this->assertTrue($source::matchesPinnedSource("https://github.com/owner/repo/tree/{$commit}/skills", $actual, $commit));
+        $this->assertFalse($source::matchesPinnedSource('https://github.com/owner/repo/tree/main/other', $actual, $commit));
+        $this->assertFalse($source::matchesPinnedSource('https://github.com/other/repo', $actual, $commit));
+        $this->assertFalse($source::matchesPinnedSource('https://github.com/owner/repo/tree/'.str_repeat('b', 40), $actual, $commit));
     }
 
     public function test_finder_lease_links_only_the_requested_revision_and_tracks_reviews(): void

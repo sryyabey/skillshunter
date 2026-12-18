@@ -5,6 +5,7 @@ namespace App\Filament\Manage\Resources\SkillSuggestions;
 use App\Filament\Manage\Resources\Skills\SkillResource;
 use App\Filament\Manage\Resources\SkillSuggestions\Pages\ManageSkillSuggestions;
 use App\Models\SkillSuggestion;
+use App\Support\GitHubSuggestionSource;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -38,8 +39,8 @@ class SkillSuggestionResource extends Resource
             ->components([
                 TextInput::make('title')->required()->maxLength(160),
                 TextInput::make('author')->required()->maxLength(100),
-                TextInput::make('github_url')->label('GitHub SKILL.md URL')->url()->maxLength(2048)
-                    ->regex('~\Ahttps://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/blob/[A-Za-z0-9_.-]+/(?:[A-Za-z0-9_.-]+/)*SKILL\.md\z~i')
+                TextInput::make('github_url')->label('GitHub repository, folder or SKILL.md URL')->url()->maxLength(2048)
+                    ->regex(GitHubSuggestionSource::PATTERN)
                     ->disabled(fn (?SkillSuggestion $record): bool => $record !== null && ! in_array($record->review_status, ['new', 'failed'], true)),
                 Textarea::make('body')->required()->maxLength(3000)->columnSpanFull(),
             ]);
@@ -62,10 +63,10 @@ class SkillSuggestionResource extends Resource
                 Action::make('review')->label('Review')->authorize('update')
                     ->visible(fn (SkillSuggestion $record): bool => in_array($record->review_status, ['new', 'failed'], true))
                     ->schema([
-                        TextInput::make('github_url')->label('GitHub SKILL.md URL')->required()->url()->maxLength(2048)
-                            ->regex('~\Ahttps://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/blob/[A-Za-z0-9_.-]+/(?:[A-Za-z0-9_.-]+/)*SKILL\.md\z~i')
+                        TextInput::make('github_url')->label('GitHub repository, folder or SKILL.md URL')->required()->url()->maxLength(2048)
+                            ->regex(GitHubSuggestionSource::PATTERN)
                             ->default(fn (SkillSuggestion $record): ?string => $record->github_url)
-                            ->helperText('Enter the direct GitHub link to the SKILL.md file. For branch names containing slashes, use a commit permalink.'),
+                            ->helperText('Enter a public GitHub repository, folder or SKILL.md link. For branch names containing slashes, use a commit permalink.'),
                     ])
                     ->action(function (SkillSuggestion $record, array $data): void {
                         SkillSuggestion::whereKey($record->id)->whereIn('review_status', ['new', 'failed'])

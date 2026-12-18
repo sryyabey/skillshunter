@@ -7,6 +7,7 @@ use App\Models\Review;
 use App\Models\RiskAiResult;
 use App\Models\Skill;
 use App\Models\SkillSuggestion;
+use App\Support\GitHubSuggestionSource;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -249,7 +250,7 @@ class SkillCatalogController extends Controller
             'author' => ['required', 'string', 'max:100'],
             'title' => ['required', 'string', 'max:160'],
             'body' => ['required', 'string', 'max:3000'],
-            'github_url' => ['required', 'string', 'max:2048', 'regex:~\Ahttps://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/blob/[A-Za-z0-9_.-]+/(?:[A-Za-z0-9_.-]+/)*SKILL\.md\z~i'],
+            'github_url' => ['required', 'string', 'max:2048', 'regex:'.GitHubSuggestionSource::PATTERN],
         ]));
 
         return redirect()->to(route('welcome').'#suggest-skill')->with('status', 'Your skill suggestion was received.');
