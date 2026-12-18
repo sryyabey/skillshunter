@@ -55,6 +55,19 @@ class Skill extends Model
                 ]);
             }
 
+            if ($skill->exists && $skill->is_published && ! $skill->getOriginal('is_published')
+                && SkillSuggestion::where('skill_id', $skill->getKey())->where('review_status', 'linked')->exists()) {
+                $risk = $skill->ai_reviewed_at ? RiskAiResult::where('skill_id', $skill->getKey())
+                    ->where('source_commit', $skill->source_commit)
+                    ->where('assessed_at', '>=', $skill->ai_reviewed_at)
+                    ->orderByDesc('assessed_at')->orderByDesc('id')->first() : null;
+                if (! $skill->ai_reviewed_at || ! $risk || $risk->status !== 'no_findings_after_rescan' || ! $risk->coverage_complete) {
+                    throw ValidationException::withMessages([
+                        'is_published' => 'Complete the ControllerAI and RiskAI reviews for this source before publishing the suggested skill.',
+                    ]);
+                }
+            }
+
             if (! $skill->source_commit && ! $skill->getOriginal('source_commit')) {
                 return;
             }

@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Support\GitHubSuggestionSource;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -137,5 +138,39 @@ class SuggestionWorkflowTest extends TestCase
             ->assertHasNoTableActionErrors();
         $this->assertSame('queued', $suggestion->fresh()->review_status);
         $this->assertSame('https://github.com/example/skills/blob/main/example/SKILL.md', $suggestion->fresh()->github_url);
+    }
+
+    public function test_suggested_skill_cannot_be_published_before_current_reviews_complete(): void
+    {
+        $commit = str_repeat('a', 40);
+        $skill = Skill::factory()->create(['source_url' => "https://github.com/example/skills/blob/{$commit}/example/SKILL.md",
+            'source_commit' => $commit, 'source_markdown' => '# Instructions', 'is_published' => false]);
+        SkillSuggestion::factory()->create(['skill_id' => $skill->id, 'review_status' => 'linked']);
+        try {
+            $skill->forceFill(['is_published' => true])->save();
+            $this->fail('Publication should require ControllerAI and RiskAI review.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('is_published', $exception->errors());
+        }
+        $this->assertFalse($skill->fresh()->is_published);
+        $run = RiskAiRun::create(['run_key' => str_repeat('c', 64), 'model' => 'test', 'policy_version' => 'riskai-catalog-v2',
+            'status' => 'completed', 'total' => 1, 'completed' => 1, 'remaining' => 0, 'states' => [], 'observed_at' => now(), 'synced_at' => now()]);
+        RiskAiResult::create(['risk_ai_run_id' => $run->id, 'skill_id' => $skill->id, 'skill_slug' => $skill->slug,
+            'status' => 'no_findings_after_rescan', 'attempts' => 1, 'coverage_complete' => false,
+            'findings_count' => 0, 'source_commit' => $commit, 'assessed_at' => now()->addSecond()]);
+        try {
+            $skill->refresh()->forceFill(['is_published' => true])->save();
+            $this->fail('Incomplete RiskAI coverage must not allow publication.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('is_published', $exception->errors());
+        }
+        $skill->refresh()->forceFill(['ai_reviewed_at' => now()])->save();
+        try {
+            $skill->forceFill(['is_published' => true])->save();
+            $this->fail('Publication should require RiskAI review.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('is_published', $exception->errors());
+        }
+        $this->assertFalse($skill->fresh()->is_published);
     }
 }
