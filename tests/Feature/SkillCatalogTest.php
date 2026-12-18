@@ -112,6 +112,8 @@ class SkillCatalogTest extends TestCase
     public function test_catalog_only_shows_suggested_searches_with_published_results(): void
     {
         Skill::factory()->published()->create(['title' => 'Architecture Code Review']);
+        Skill::factory()->published()->create(['title' => 'Data Analysis']);
+        Skill::factory()->published()->create(['title' => 'Content Writing']);
         Skill::factory()->create(['title' => 'Presentation Builder']);
 
         $this->get(route('welcome'))
@@ -119,6 +121,10 @@ class SkillCatalogTest extends TestCase
             ->assertSee('id="catalog-search" action="'.route('welcome').'"', false)
             ->assertSee('Review code')
             ->assertSee(route('welcome', ['q' => 'code review']))
+            ->assertSee('Analyze data')
+            ->assertSee(route('welcome', ['q' => 'data analysis']))
+            ->assertSee('Write content')
+            ->assertSee(route('welcome', ['q' => 'content writing']))
             ->assertDontSee('Create a presentation');
     }
 

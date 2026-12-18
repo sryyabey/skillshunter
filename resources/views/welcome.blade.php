@@ -24,8 +24,20 @@
 @endpush
 
 @section('status-message')
-{{ $catalogStatusMessage }}
+<span data-status-rotator>
+  <span data-status-item>{{ $catalogStatusMessage }}</span>
+  <span data-status-item hidden>Discover AI skills for your workflow.</span>
+  <span data-status-item hidden>Explore reusable prompts for everyday tasks.</span>
+  <span data-status-item hidden>Compare use cases and check requirements.</span>
+  <span data-status-item hidden>Open the original source before using a skill.</span>
+  <span data-status-item hidden>Share your experience with the community.</span>
+</span>
+<a href="https://www.reddit.com/r/SkillsHunter/" class="ml-2 font-semibold text-emeraldTrust underline underline-offset-2">Join us on Reddit</a>
 @endsection
+
+@push('scripts')
+  <script src="{{ asset('js/status-rotator.js') }}" defer></script>
+@endpush
 
 @section('status-meta')
 {{ $publishedCount }} PUBLISHED SKILLS
@@ -43,21 +55,21 @@
 
 @section('content')
 <div class="max-w-6xl mx-auto px-4 sm:px-6">@include('catalog.form-feedback')</div>
-  <section class="max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-10 border-b border-borderline">
+  <section class="max-w-6xl mx-auto px-4 sm:px-6 pt-7 pb-6 sm:pt-12 sm:pb-10 border-b border-borderline">
     <div class="max-w-3xl">
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-borderline bg-white text-xs font-medium text-emeraldTrust mb-5">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-borderline bg-white text-xs font-medium text-emeraldTrust mb-4 sm:mb-5">
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
         Independent AI Skill & Workflow Library
       </div>
-      <h1 class="font-serif text-4xl sm:text-5xl font-medium tracking-tight text-ink leading-[1.12] mb-4">
+      <h1 class="font-serif text-3xl sm:text-5xl font-medium tracking-tight text-ink leading-[1.12] mb-3 sm:mb-4">
         Find AI skills for <span class="italic text-emeraldTrust">your workflow</span>.
       </h1>
-      <p class="text-base sm:text-lg text-muted leading-relaxed mb-8">
+      <p class="text-sm sm:text-lg text-muted leading-relaxed mb-5 sm:mb-8">
         Browse agent skills, compare use cases, and open the original source. Share your results after trying a skill.
       </p>
       <search>
-        <form id="catalog-search" action="{{ route('welcome') }}" method="GET" aria-labelledby="searchLabel" class="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div class="min-w-0 flex-1">
+        <form id="catalog-search" action="{{ route('welcome') }}" method="GET" aria-labelledby="searchLabel" class="grid grid-cols-[minmax(0,1fr)_auto] gap-3 sm:flex sm:items-end">
+          <div class="col-span-2 min-w-0 sm:flex-1">
             <label id="searchLabel" for="searchInput" class="mb-1 block text-sm font-medium text-ink">Search skills</label>
             <div class="relative">
               <svg aria-hidden="true" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
@@ -75,10 +87,10 @@
               @endforeach
             </select>
           </div>
-          <button type="submit" class="h-12 rounded-xl bg-ink px-5 text-base text-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emeraldTrust">Search</button>
+          <button type="submit" class="h-12 self-end rounded-xl bg-ink px-5 text-base text-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emeraldTrust">Search</button>
         </form>
         @if ($suggestedSearches !== [])
-        <ul aria-label="Suggested searches" class="mt-4 flex flex-wrap gap-2">
+        <ul aria-label="Suggested searches" class="mt-4 hidden sm:flex flex-wrap gap-2">
           @foreach ($suggestedSearches as $term => $label)
             <li><a data-catalog-link href="{{ route('welcome', ['q' => $term]) }}" class="inline-flex min-h-12 items-center rounded-full border border-borderline bg-white px-3 text-sm text-ink hover:border-emeraldTrust hover:text-emeraldTrust">{{ $label }}</a></li>
           @endforeach
@@ -88,17 +100,16 @@
       </search>
     </div>
   </section>
-  <section aria-labelledby="prompt-library-heading" class="max-w-6xl mx-auto px-4 sm:px-6 pt-8">
-    <div class="rounded-2xl border border-borderline bg-[#F3F1EC] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center gap-6 sm:justify-between">
-      <div class="max-w-2xl">
-        <p class="text-xs font-mono text-emeraldTrust mb-2">THE PROMPT LIBRARY</p>
-        <h2 id="prompt-library-heading" class="font-serif text-2xl sm:text-3xl mb-2">Start with the right words.</h2>
-        <p class="text-sm text-muted leading-relaxed">Find ready-to-use prompts for games, Excel, images, writing and everyday work. Open a prompt, make it yours, and copy it into your AI tool.</p>
+  <section aria-labelledby="prompt-library-heading" class="max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8">
+    <div class="rounded-2xl border border-borderline bg-[#F3F1EC] px-4 py-3 sm:px-6 sm:py-4 flex items-center gap-3 sm:gap-6 justify-between">
+      <div class="min-w-0">
+        <h2 id="prompt-library-heading" class="font-serif text-lg sm:text-2xl text-ink">Explore the prompt library</h2>
+        <p class="hidden sm:block text-sm text-muted mt-1">Ready-to-use prompts for writing, images, data and more.</p>
       </div>
-      <a href="{{ route('prompts.index') }}" class="inline-flex shrink-0 min-h-12 items-center justify-center rounded-xl bg-emeraldTrust px-5 text-sm font-semibold text-white hover:bg-ink">Explore prompts <span aria-hidden="true" class="ml-3">→</span></a>
+      <a href="{{ route('prompts.index') }}" class="inline-flex shrink-0 min-h-11 items-center justify-center rounded-xl bg-emeraldTrust px-4 text-sm font-semibold text-white hover:bg-ink">Explore <span class="hidden sm:inline ml-1">prompts</span><span aria-hidden="true" class="ml-2">→</span></a>
     </div>
   </section>
-  <div id="skill-directory" class="mx-auto max-w-6xl scroll-mt-24 px-4 py-10 sm:px-6">
+  <div id="skill-directory" class="mx-auto max-w-6xl scroll-mt-24 px-4 py-6 sm:py-10 sm:px-6">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
       <div id="catalog-results" class="lg:col-span-8 space-y-6">
         @include('catalog.results')

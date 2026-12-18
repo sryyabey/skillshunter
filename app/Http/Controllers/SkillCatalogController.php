@@ -66,6 +66,8 @@ class SkillCatalogController extends Controller
                 'code review' => 'Review code',
                 'spreadsheet' => 'Build a spreadsheet',
                 'presentation' => 'Create a presentation',
+                'data analysis' => 'Analyze data',
+                'content writing' => 'Write content',
             ], fn (string $term): bool => Skill::published()->catalogSearch($term)->exists(), ARRAY_FILTER_USE_KEY),
             'feed' => Review::approved()->whereHas('skill', fn (Builder $query) => $query->published())
                 ->with('skill')->latest()->orderByDesc('id')->limit(5)->get(),
