@@ -247,7 +247,9 @@ class SkillCatalogTest extends TestCase
     {
         $suggestion = SkillSuggestion::factory()->make();
 
-        $this->post(route('suggestions.store'), $suggestion->toArray())->assertRedirect(route('welcome'));
+        $this->post(route('suggestions.store'), $suggestion->toArray())
+            ->assertRedirect(route('welcome').'#suggest-skill')
+            ->assertSessionHas('status', 'Your skill suggestion was received.');
         $this->assertDatabaseHas('skill_suggestions', ['title' => $suggestion->title]);
     }
 

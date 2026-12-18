@@ -153,12 +153,28 @@
   <section class="max-w-6xl mx-auto px-4 sm:px-6 pb-12 grid gap-6 md:grid-cols-2">
     <div id="suggest-skill" class="bg-white border border-borderline rounded-2xl p-6 scroll-mt-20">
       <h2 id="suggest-heading" class="font-serif text-2xl mb-3">Suggest a Skill</h2>
+      @if (session('status'))
+        <p role="status" class="mb-3 rounded-lg bg-emeraldTrust/10 px-3 py-2 text-sm text-emeraldTrust">{{ session('status') }}</p>
+      @endif
+      @if ($errors->any())
+        <div role="alert" class="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+          <p>Please check your suggestion:</p>
+          <ul class="list-disc pl-5">
+            @foreach ($errors->all() as $error)
+              <li>{{ $error }}</li>
+            @endforeach
+          </ul>
+        </div>
+      @endif
       <form method="POST" action="{{ route('suggestions.store') }}" aria-labelledby="suggest-heading" class="grid gap-3">
         @csrf
         <label for="suggest-title">Skill title</label>
         <input id="suggest-title" name="title" value="{{ old('title') }}" required maxlength="160" class="px-3 py-2 border border-borderline rounded-lg">
         <label for="suggest-author">Your name</label>
         <input id="suggest-author" name="author" value="{{ old('author') }}" required maxlength="100" class="px-3 py-2 border border-borderline rounded-lg">
+        <label for="suggest-github">GitHub SKILL.md link</label>
+        <input id="suggest-github" name="github_url" type="url" value="{{ old('github_url') }}" required maxlength="2048" placeholder="https://github.com/owner/repo/blob/main/path/SKILL.md" class="px-3 py-2 border border-borderline rounded-lg">
+        <p class="text-xs text-muted">Link directly to a public SKILL.md file. Use a commit permalink if the branch name contains slashes.</p>
         <label for="suggest-body">What should this skill help with?</label>
         <textarea id="suggest-body" name="body" required maxlength="3000" rows="3" class="px-3 py-2 border border-borderline rounded-lg">{{ old('body') }}</textarea>
         <p class="text-xs text-muted">We use your submission to evaluate the suggested skill. See the <a class="text-emeraldTrust underline" href="{{ route('privacy') }}">Privacy Notice</a>.</p>

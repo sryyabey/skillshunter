@@ -12,6 +12,7 @@ class SkillSuggestionFactory extends Factory
             'author' => fake()->name(),
             'title' => fake()->sentence(),
             'body' => fake()->paragraph(),
+            'github_url' => 'https://github.com/example/skills/blob/main/example/SKILL.md',
         ];
     }
 }

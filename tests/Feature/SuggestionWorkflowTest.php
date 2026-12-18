@@ -1,0 +1,89 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Manage\Resources\SkillSuggestions\Pages\ManageSkillSuggestions;
+use App\Models\RiskAiResult;
+use App\Models\RiskAiRun;
+use App\Models\Skill;
+use App\Models\SkillSuggestion;
+use App\Models\User;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class SuggestionWorkflowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_submission_requires_a_github_skill_file(): void
+    {
+        $data = SkillSuggestion::factory()->make()->toArray();
+        $this->post(route('suggestions.store'), [...$data, 'github_url' => 'https://example.com/SKILL.md'])
+            ->assertSessionHasErrors('github_url');
+        $this->post(route('suggestions.store'), $data)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('skill_suggestions', ['github_url' => $data['github_url'], 'review_status' => 'new']);
+    }
+
+    public function test_finder_lease_links_only_the_requested_revision_and_tracks_reviews(): void
+    {
+        config(['skill-integration.token' => str_repeat('t', 40)]);
+        $commit = str_repeat('a', 40);
+        $suggestion = SkillSuggestion::factory()->create(['review_status' => 'queued']);
+        $skill = Skill::factory()->create(['source_url' => "https://github.com/example/skills/blob/{$commit}/example/SKILL.md",
+            'source_commit' => $commit, 'source_markdown' => '# Instructions']);
+        $this->postJson('/api/v1/suggestion-reviews/claim')->assertUnauthorized();
+        $this->withToken(str_repeat('t', 40));
+        $lease = $this->postJson('/api/v1/suggestion-reviews/claim')->assertOk()->json('data.lease');
+        $path = '/api/v1/suggestion-reviews/'.$suggestion->id;
+        $this->patchJson($path, ['lease' => str_repeat('x', 64), 'skill_id' => $skill->id, 'source_commit' => $commit])->assertConflict();
+        $this->patchJson($path, ['lease' => $lease, 'skill_id' => $skill->id, 'source_commit' => str_repeat('b', 40)])->assertUnprocessable();
+        $other = Skill::factory()->create(['source_url' => "https://github.com/example/skills/blob/{$commit}/Example/SKILL.md",
+            'source_commit' => $commit, 'source_markdown' => '# Another skill']);
+        $this->patchJson($path, ['lease' => $lease, 'skill_id' => $other->id, 'source_commit' => $commit])->assertUnprocessable();
+        $this->patchJson($path, ['lease' => $lease, 'skill_id' => $skill->id, 'source_commit' => $commit])->assertOk();
+        $this->assertSame('controller_review', $suggestion->refresh()->reviewOutcome());
+        $skill->forceFill(['ai_reviewed_at' => now()])->save();
+        $this->assertSame('risk_review', $suggestion->fresh()->reviewOutcome());
+        $run = RiskAiRun::create(['run_key' => str_repeat('c', 64), 'model' => 'test', 'policy_version' => 'riskai-catalog-v2',
+            'status' => 'completed', 'total' => 1, 'completed' => 1, 'remaining' => 0, 'states' => [], 'observed_at' => now(), 'synced_at' => now()]);
+        RiskAiResult::create(['risk_ai_run_id' => $run->id, 'skill_id' => $skill->id, 'skill_slug' => $skill->slug,
+            'status' => 'no_findings_after_rescan', 'attempts' => 1, 'coverage_complete' => true,
+            'findings_count' => 0, 'source_commit' => $commit, 'assessed_at' => now()]);
+        $this->assertSame('ready', $suggestion->fresh()->reviewOutcome());
+        $editor = User::factory()->create();
+        $editor->assignRole(Role::create(['name' => 'panel_user']));
+        foreach (['ViewAny:SkillSuggestion', 'Update:SkillSuggestion', 'Update:Skill'] as $permission) {
+            $editor->givePermissionTo(Permission::create(['name' => $permission]));
+        }
+        $this->actingAs($editor);
+        Filament::setCurrentPanel(Filament::getPanel('manage'));
+        Livewire::test(ManageSkillSuggestions::class)->assertTableActionVisible('publish', $suggestion->fresh());
+        $risk = RiskAiResult::firstOrFail();
+        $risk->update(['status' => 'flagged_for_review', 'assessed_at' => now()->addSecond()]);
+        $this->assertSame('needs_review', $suggestion->fresh()->reviewOutcome());
+        Livewire::test(ManageSkillSuggestions::class)->assertTableActionHidden('publish', $suggestion->fresh());
+        $risk->update(['status' => 'no_findings_after_rescan']);
+        Livewire::test(ManageSkillSuggestions::class)->callTableAction('publish', $suggestion->fresh())->assertHasNoTableActionErrors();
+        $this->assertTrue($skill->fresh()->is_published);
+        $this->assertSame('published', $suggestion->fresh()->reviewOutcome());
+    }
+
+    public function test_editor_can_queue_suggestion_for_finder(): void
+    {
+        $editor = User::factory()->create();
+        $editor->assignRole(Role::create(['name' => 'panel_user']));
+        foreach (['ViewAny:SkillSuggestion', 'Update:SkillSuggestion'] as $permission) {
+            $editor->givePermissionTo(Permission::create(['name' => $permission]));
+        }
+        $this->actingAs($editor);
+        Filament::setCurrentPanel(Filament::getPanel('manage'));
+        $suggestion = SkillSuggestion::factory()->create();
+        Livewire::test(ManageSkillSuggestions::class)->assertTableActionVisible('review', $suggestion)
+            ->callTableAction('review', $suggestion)->assertHasNoTableActionErrors();
+        $this->assertSame('queued', $suggestion->fresh()->review_status);
+    }
+}

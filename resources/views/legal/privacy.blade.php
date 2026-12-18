@@ -13,7 +13,7 @@
     <section class="space-y-2">
       <h2 class="font-serif text-2xl text-ink">Reviews and suggestions</h2>
       <p>When you submit a review, we collect your display name or role, the skill and model you used, your verdict, and your comments. We use these details to moderate reviews. If approved, your display name or role and the review details appear publicly.</p>
-      <p>When you suggest a skill, we collect the display name, title, and description you enter. We use suggestions to evaluate potential catalog entries. Suggestions are visible to the people who manage the catalog.</p>
+      <p>When you suggest a skill, we collect the display name, title, description, and GitHub link you enter. We use suggestions to evaluate potential catalog entries. Suggestions are visible to the people who manage the catalog.</p>
     </section>
 
     <section class="space-y-2">

@@ -247,9 +247,10 @@ class SkillCatalogController extends Controller
             'author' => ['required', 'string', 'max:100'],
             'title' => ['required', 'string', 'max:160'],
             'body' => ['required', 'string', 'max:3000'],
+            'github_url' => ['required', 'string', 'max:2048', 'regex:~\Ahttps://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/blob/[A-Za-z0-9_.-]+/(?:[A-Za-z0-9_.-]+/)*SKILL\.md\z~i'],
         ]));
 
-        return to_route('welcome')->with('status', 'Your skill suggestion was received.');
+        return redirect()->to(route('welcome').'#suggest-skill')->with('status', 'Your skill suggestion was received.');
     }
 
     public function voteSkill(Request $request, string $slug): RedirectResponse

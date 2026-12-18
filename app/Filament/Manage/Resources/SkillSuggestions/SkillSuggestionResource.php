@@ -2,15 +2,19 @@
 
 namespace App\Filament\Manage\Resources\SkillSuggestions;
 
+use App\Filament\Manage\Resources\Skills\SkillResource;
 use App\Filament\Manage\Resources\SkillSuggestions\Pages\ManageSkillSuggestions;
 use App\Models\SkillSuggestion;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -34,6 +38,9 @@ class SkillSuggestionResource extends Resource
             ->components([
                 TextInput::make('title')->required()->maxLength(160),
                 TextInput::make('author')->required()->maxLength(100),
+                TextInput::make('github_url')->label('GitHub SKILL.md URL')->url()->maxLength(2048)
+                    ->regex('~\Ahttps://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/blob/[A-Za-z0-9_.-]+/(?:[A-Za-z0-9_.-]+/)*SKILL\.md\z~i')
+                    ->disabled(fn (?SkillSuggestion $record): bool => $record !== null && ! in_array($record->review_status, ['new', 'failed'], true)),
                 Textarea::make('body')->required()->maxLength(3000)->columnSpanFull(),
             ]);
     }
@@ -44,9 +51,34 @@ class SkillSuggestionResource extends Resource
             ->columns([
                 TextColumn::make('title')->searchable(),
                 TextColumn::make('author')->searchable(),
+                TextColumn::make('github_url')->label('Source')->limit(60)->url(fn (SkillSuggestion $record): ?string => $record->github_url)->openUrlInNewTab(),
+                TextColumn::make('outcome')->label('Review status')->state(fn (SkillSuggestion $record): string => str_replace('_', ' ', $record->reviewOutcome()))->badge(),
+                TextColumn::make('review_error')->label('Error')->wrap(),
+                TextColumn::make('skill.title')->label('Skill')->url(fn (SkillSuggestion $record): ?string => $record->skill
+                    ? ($record->skill->is_published ? route('detail', $record->skill->slug) : SkillResource::getUrl(parameters: ['tableSearch' => $record->skill->slug])) : null)->openUrlInNewTab(),
                 TextColumn::make('created_at')->dateTime()->sortable(),
             ])
             ->recordActions([
+                Action::make('review')->label('Review')->authorize('update')
+                    ->visible(fn (SkillSuggestion $record): bool => filled($record->github_url) && in_array($record->review_status, ['new', 'failed'], true))
+                    ->requiresConfirmation()
+                    ->action(function (SkillSuggestion $record): void {
+                        SkillSuggestion::whereKey($record->id)->whereIn('review_status', ['new', 'failed'])
+                            ->update(['review_status' => 'queued', 'review_error' => null, 'skill_id' => null]);
+                    })->successNotificationTitle('Queued for FinderAI'),
+                Action::make('publish')->label('Publish')->authorize('update')
+                    ->visible(fn (SkillSuggestion $record): bool => $record->reviewOutcome() === 'ready')
+                    ->requiresConfirmation()
+                    ->action(function (SkillSuggestion $record): void {
+                        $record->refresh();
+                        if ($record->reviewOutcome() !== 'ready' || ! SkillResource::canEdit($record->skill)) {
+                            Notification::make()->danger()->title('The skill is not ready or you cannot publish it')->send();
+
+                            return;
+                        }
+                        $record->skill->forceFill(['verified_at' => today(), 'approved_by' => Filament::auth()->id(), 'is_published' => true])->save();
+                        Notification::make()->success()->title('Skill published')->send();
+                    }),
                 EditAction::make(),
                 DeleteAction::make(),
             ])

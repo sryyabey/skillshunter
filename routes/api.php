@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\SkillController;
 use App\Http\Controllers\Api\V1\SkillDiscoverySourceController;
 use App\Http\Controllers\Api\V1\SkillQualityReviewController;
 use App\Http\Controllers\Api\V1\SkillWorkerStatusController;
+use App\Http\Controllers\Api\V1\SuggestionReviewController;
 use App\Http\Middleware\AuthenticateSkillIntegration;
 use Illuminate\Support\Facades\Route;
 
@@ -48,6 +49,8 @@ Route::prefix('v1')->name('api.v1.')
     ->group(function (): void {
         Route::get('/discovery-sources', [SkillDiscoverySourceController::class, 'index']);
         Route::post('/discovery-sources', [SkillDiscoverySourceController::class, 'store']);
+        Route::post('/suggestion-reviews/claim', [SuggestionReviewController::class, 'claim']);
+        Route::patch('/suggestion-reviews/{id}', [SuggestionReviewController::class, 'complete'])->whereNumber('id');
         Route::post('/worker-status/finder', [SkillWorkerStatusController::class, 'finder']);
         Route::post('/discovery-jobs/claim', [DiscoveryJobController::class, 'claim']);
         Route::patch('/discovery-jobs/{id}', [DiscoveryJobController::class, 'update'])->whereNumber('id');
