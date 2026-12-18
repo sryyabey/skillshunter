@@ -60,11 +60,16 @@ class SkillSuggestionResource extends Resource
             ])
             ->recordActions([
                 Action::make('review')->label('Review')->authorize('update')
-                    ->visible(fn (SkillSuggestion $record): bool => filled($record->github_url) && in_array($record->review_status, ['new', 'failed'], true))
-                    ->requiresConfirmation()
-                    ->action(function (SkillSuggestion $record): void {
+                    ->visible(fn (SkillSuggestion $record): bool => in_array($record->review_status, ['new', 'failed'], true))
+                    ->schema([
+                        TextInput::make('github_url')->label('GitHub SKILL.md URL')->required()->url()->maxLength(2048)
+                            ->regex('~\Ahttps://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/blob/[A-Za-z0-9_.-]+/(?:[A-Za-z0-9_.-]+/)*SKILL\.md\z~i')
+                            ->default(fn (SkillSuggestion $record): ?string => $record->github_url)
+                            ->helperText('Enter the direct GitHub link to the SKILL.md file. For branch names containing slashes, use a commit permalink.'),
+                    ])
+                    ->action(function (SkillSuggestion $record, array $data): void {
                         SkillSuggestion::whereKey($record->id)->whereIn('review_status', ['new', 'failed'])
-                            ->update(['review_status' => 'queued', 'review_error' => null, 'skill_id' => null]);
+                            ->update(['github_url' => $data['github_url'], 'review_status' => 'queued', 'review_error' => null, 'skill_id' => null]);
                     })->successNotificationTitle('Queued for FinderAI'),
                 Action::make('publish')->label('Publish')->authorize('update')
                     ->visible(fn (SkillSuggestion $record): bool => $record->reviewOutcome() === 'ready')

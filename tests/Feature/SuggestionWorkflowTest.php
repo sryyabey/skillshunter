@@ -81,9 +81,11 @@ class SuggestionWorkflowTest extends TestCase
         }
         $this->actingAs($editor);
         Filament::setCurrentPanel(Filament::getPanel('manage'));
-        $suggestion = SkillSuggestion::factory()->create();
+        $suggestion = SkillSuggestion::factory()->create(['github_url' => null]);
         Livewire::test(ManageSkillSuggestions::class)->assertTableActionVisible('review', $suggestion)
-            ->callTableAction('review', $suggestion)->assertHasNoTableActionErrors();
+            ->callTableAction('review', $suggestion, ['github_url' => 'https://github.com/example/skills/blob/main/example/SKILL.md'])
+            ->assertHasNoTableActionErrors();
         $this->assertSame('queued', $suggestion->fresh()->review_status);
+        $this->assertSame('https://github.com/example/skills/blob/main/example/SKILL.md', $suggestion->fresh()->github_url);
     }
 }
