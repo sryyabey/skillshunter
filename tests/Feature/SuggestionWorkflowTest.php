@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Manage\Resources\Skills\Pages\ManageSkills;
 use App\Filament\Manage\Resources\SkillSuggestions\Pages\ManageSkillSuggestions;
 use App\Models\RiskAiResult;
 use App\Models\RiskAiRun;
@@ -18,6 +19,30 @@ use Tests\TestCase;
 class SuggestionWorkflowTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_draft_suggestion_link_searches_skills_by_slug(): void
+    {
+        $editor = User::factory()->create();
+        $editor->assignRole(Role::create(['name' => 'panel_user']));
+        foreach (['ViewAny:SkillSuggestion', 'ViewAny:Skill'] as $permission) {
+            $editor->givePermissionTo(Permission::create(['name' => $permission]));
+        }
+        $this->actingAs($editor);
+        Filament::setCurrentPanel(Filament::getPanel('manage'));
+
+        $skill = Skill::factory()->create(['title' => 'Unpublished listing', 'slug' => 'discovered-4d04a3bd9727aaae425e9551d0a479bda25acfdad13934e1', 'is_published' => false]);
+        $other = Skill::factory()->create(['title' => 'Another listing']);
+        $suggestion = SkillSuggestion::factory()->create(['skill_id' => $skill->id, 'review_status' => 'linked']);
+
+        Livewire::test(ManageSkillSuggestions::class)
+            ->assertSee('tableSearch='.$skill->slug);
+        Livewire::withQueryParams(['tableSearch' => $skill->slug])->test(ManageSkills::class)
+            ->assertCanSeeTableRecords([$skill])
+            ->assertCanNotSeeTableRecords([$other]);
+        Livewire::test(ManageSkills::class)->searchTable('Unpublished listing')
+            ->assertCanSeeTableRecords([$skill])
+            ->assertCanNotSeeTableRecords([$other]);
+    }
 
     public function test_submission_requires_a_github_skill_file(): void
     {

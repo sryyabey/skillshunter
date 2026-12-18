@@ -86,7 +86,7 @@ class SkillResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('title')->searchable()->sortable(),
+                TextColumn::make('title')->searchable(['title', 'slug'])->sortable(),
                 TextColumn::make('category.name')->sortable(),
                 IconColumn::make('is_published')->boolean(),
                 IconColumn::make('ai_reviewed')->label('AI reviewed')->boolean()
