@@ -67,7 +67,7 @@
       </a>
 
       <nav aria-label="Primary" class="flex flex-wrap items-center gap-4 text-sm font-medium text-muted">
-        <a href="{{ route('today.index') }}" class="hover:text-emeraldTrust">TodayAI</a>
+        <a href="{{ route('today.index') }}" class="hover:text-emeraldTrust">Today</a>
         <a href="{{ route('welcome') }}" @if (request()->routeIs('welcome')) aria-current="page" @endif class="hover:text-emeraldTrust">Skills</a>
         <a href="{{ route('prompts.index') }}" @if (request()->routeIs('prompts.*')) aria-current="page" @endif class="{{ request()->routeIs('prompts.*') ? 'text-emeraldTrust' : 'hover:text-emeraldTrust' }}">Prompts</a>
         @yield('navigation')

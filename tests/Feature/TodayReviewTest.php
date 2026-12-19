@@ -100,4 +100,41 @@ class TodayReviewTest extends TestCase
         Livewire::test(ManageTodayReviews::class)->callTableAction('publish', $review);
         $this->assertFalse($review->refresh()->is_published);
     }
+
+    public function test_bulk_publish_skips_stale_and_unauthorized_records(): void
+    {
+        $skill = Skill::factory()->published()->create();
+        $staleSkill = Skill::factory()->published()->create();
+        $draft = TodayReview::factory()->create(['skill_id' => $skill->id, 'source_fingerprint' => TodayReview::fingerprint($skill), 'slot' => 1]);
+        $stale = TodayReview::factory()->create(['skill_id' => $staleSkill->id, 'source_fingerprint' => TodayReview::fingerprint($staleSkill), 'slot' => 2]);
+        $staleSkill->update(['instructions' => 'Changed after the test']);
+        $prompt = Prompt::factory()->create();
+        $promptReview = TodayReview::factory()->create(['kind' => 'prompt', 'skill_id' => null, 'prompt_id' => $prompt->id, 'source_fingerprint' => TodayReview::fingerprint($prompt), 'slot' => 1]);
+        $editor = User::factory()->create();
+        $editor->assignRole(Role::firstOrCreate(['name' => 'panel_user']));
+        foreach (['ViewAny:Skill', 'Update:Skill'] as $permission) {
+            $editor->givePermissionTo(Permission::firstOrCreate(['name' => $permission]));
+        }
+        $this->actingAs($editor);
+        Filament::setCurrentPanel(Filament::getPanel('manage'));
+        Livewire::test(ManageTodayReviews::class)->callTableBulkAction('publish', [$draft, $stale, $promptReview]);
+        $this->assertTrue($draft->refresh()->is_published);
+        $this->assertSame($editor->id, $draft->published_by);
+        $this->assertFalse($stale->refresh()->is_published);
+        $this->assertFalse($promptReview->refresh()->is_published);
+    }
+
+    public function test_reviews_can_be_filtered_by_type_status_and_date(): void
+    {
+        $draft = TodayReview::factory()->create(['review_date' => '2026-12-19', 'kind' => 'skill']);
+        $prompt = TodayReview::factory()->create(['review_date' => '2026-12-18', 'kind' => 'prompt', 'slot' => 2, 'is_published' => true]);
+        $editor = User::factory()->create();
+        $editor->assignRole(Role::firstOrCreate(['name' => 'panel_user']));
+        $editor->givePermissionTo(Permission::firstOrCreate(['name' => 'ViewAny:Skill']));
+        $this->actingAs($editor);
+        Filament::setCurrentPanel(Filament::getPanel('manage'));
+        Livewire::test(ManageTodayReviews::class)->filterTable('kind', 'skill')->assertCanSeeTableRecords([$draft])->assertCanNotSeeTableRecords([$prompt]);
+        Livewire::test(ManageTodayReviews::class)->filterTable('is_published', false)->assertCanSeeTableRecords([$draft])->assertCanNotSeeTableRecords([$prompt]);
+        Livewire::test(ManageTodayReviews::class)->filterTable('review_date', ['from' => '2026-12-19'])->assertCanSeeTableRecords([$draft])->assertCanNotSeeTableRecords([$prompt]);
+    }
 }

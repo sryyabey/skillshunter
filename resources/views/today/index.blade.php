@@ -1,9 +1,9 @@
 @extends('layouts.public')
 @section('content')
 <div class="max-w-6xl mx-auto px-4 sm:px-6 py-12">
-  <p class="text-xs font-mono text-emeraldTrust mb-4">TODAYAI · THE DAILY LAB</p>
+  <p class="text-xs font-mono text-emeraldTrust mb-4">TODAY · THE DAILY LAB</p>
   <h1 class="font-serif text-4xl sm:text-5xl mb-4">Skills and prompts, put to the test</h1>
-  <p class="text-muted max-w-2xl leading-relaxed mb-10">Explore practical AI-assisted trials from the SkillsHunter library. Each article shares what was tried and what happened.</p>
+  <p class="text-muted max-w-2xl leading-relaxed mb-10">Every day, we try skills and prompts from the SkillsHunter library and share what we did, what happened, and what we learned.</p>
   <div class="grid md:grid-cols-2 gap-5">
     @forelse ($reviews as $review)
       <article class="rounded-2xl border border-borderline bg-white p-6 flex flex-col">
