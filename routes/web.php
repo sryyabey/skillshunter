@@ -5,6 +5,7 @@ use App\Http\Controllers\PromptCatalogController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\SkillCatalogController;
 use App\Http\Controllers\SkillMarkdownController;
+use App\Http\Controllers\TodayController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [SkillCatalogController::class, 'index'])->name('welcome');
@@ -34,3 +35,6 @@ Route::middleware('throttle:10,1')->group(function (): void {
     Route::post('/skills/{slug}/rating', [SkillCatalogController::class, 'rateSkill'])->name('skills.rating.store');
     Route::post('/reviews/{id}/vote', [SkillCatalogController::class, 'voteReview'])->whereNumber('id')->name('reviews.vote');
 });
+
+Route::get('/today', [TodayController::class, 'index'])->name('today.index');
+Route::get('/today/{review}', [TodayController::class, 'show'])->whereNumber('review')->name('today.show');

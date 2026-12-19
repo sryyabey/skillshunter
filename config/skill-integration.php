@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'today_token' => env('TODAY_AI_TOKEN'),
     'prompt_finder_token' => env('PROMPT_FINDER_TOKEN'),
     'prompt_quality_token' => env('PROMPT_QUALITY_TOKEN'),
     'prompt_risk_token' => env('PROMPT_RISK_TOKEN'),

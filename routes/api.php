@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\SkillDiscoverySourceController;
 use App\Http\Controllers\Api\V1\SkillQualityReviewController;
 use App\Http\Controllers\Api\V1\SkillWorkerStatusController;
 use App\Http\Controllers\Api\V1\SuggestionReviewController;
+use App\Http\Controllers\Api\V1\TodayReviewController;
 use App\Http\Middleware\AuthenticateSkillIntegration;
 use Illuminate\Support\Facades\Route;
 
@@ -96,3 +97,9 @@ Route::prefix('v1/orchestrator')->name('api.v1.orchestrator.')
         Route::get('/snapshot', [OrchestratorController::class, 'snapshot'])->name('snapshot');
         Route::post('/prompt-discovery', [OrchestratorController::class, 'seedPrompts'])->name('prompt-discovery');
     });
+
+Route::prefix('v1/today')->middleware(['throttle:60,1,today-ai', AuthenticateSkillIntegration::class.':today_token'])->group(function (): void {
+    Route::get('/candidates', [TodayReviewController::class, 'candidates']);
+    Route::get('/reviews', [TodayReviewController::class, 'index']);
+    Route::post('/reviews', [TodayReviewController::class, 'store']);
+});

@@ -1,0 +1,103 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Manage\Resources\TodayReviews\Pages\ManageTodayReviews;
+use App\Models\Prompt;
+use App\Models\Skill;
+use App\Models\TodayReview;
+use App\Models\User;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class TodayReviewTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_api_accepts_only_authenticated_drafts_for_current_published_sources(): void
+    {
+        config(['skill-integration.today_token' => str_repeat('t', 64)]);
+        $skill = Skill::factory()->published()->create();
+        $payload = [
+            'kind' => 'skill', 'slot' => 1, 'record_id' => $skill->id, 'fingerprint' => TodayReview::fingerprint($skill),
+            'title' => 'A practical trial', 'summary' => 'An example trial.', 'article' => str_repeat('Trial result. ', 50),
+            'test_input' => 'Example input', 'test_output' => 'Observed output', 'test_method' => 'Text-only trial', 'model' => 'Codex',
+            'is_published' => true,
+        ];
+        $this->postJson('/api/v1/today/reviews', $payload)->assertUnauthorized();
+        $this->withToken(str_repeat('t', 64))->getJson('/api/v1/today/candidates')->assertOk()->assertJsonPath('skills.0.id', $skill->id);
+        $this->postJson('/api/v1/today/reviews', $payload)->assertCreated()->assertJsonPath('data.is_published', false);
+        $this->postJson('/api/v1/today/reviews', $payload)->assertConflict();
+        $review = TodayReview::firstOrFail();
+        $this->get('/today/'.$review->id)->assertNotFound();
+        $this->get('/today')->assertDontSee('A practical trial');
+        $other = Skill::factory()->published()->create();
+        $payload['record_id'] = $other->id;
+        $payload['slot'] = 2;
+        $this->postJson('/api/v1/today/reviews', $payload)->assertConflict();
+    }
+
+    public function test_editor_can_publish_a_draft_and_public_can_see_it(): void
+    {
+        $skill = Skill::factory()->published()->create();
+        $review = TodayReview::create([
+            'review_date' => now('Europe/Istanbul')->toDateString(), 'kind' => 'skill', 'slot' => 1,
+            'skill_id' => $skill->id, 'source_fingerprint' => TodayReview::fingerprint($skill),
+            'title' => 'Example trial', 'summary' => 'A summary', 'article' => 'Observed result',
+            'test_input' => 'Input', 'test_output' => 'Output', 'test_method' => 'Text trial', 'model' => 'Codex',
+        ]);
+        $editor = User::factory()->create();
+        $editor->assignRole(Role::firstOrCreate(['name' => 'panel_user']));
+        foreach (['ViewAny:Skill', 'Update:Skill'] as $permission) {
+            $editor->givePermissionTo(Permission::firstOrCreate(['name' => $permission]));
+        }
+        $this->actingAs($editor);
+        Filament::setCurrentPanel(Filament::getPanel('manage'));
+        Livewire::test(ManageTodayReviews::class)->callTableAction('publish', $review);
+        $this->assertTrue($review->refresh()->is_published);
+        $this->assertSame($editor->id, $review->published_by);
+        $this->get('/today')->assertOk()->assertSee('Example trial');
+        $this->get('/today/'.$review->id)->assertOk()->assertSee('Observed result')->assertSee('Output');
+        $skill->update(['is_published' => false]);
+        $this->get('/today/'.$review->id)->assertNotFound();
+    }
+
+    public function test_prompt_drafts_require_published_source_and_respect_daily_slots(): void
+    {
+        config(['skill-integration.today_token' => str_repeat('t', 64)]);
+        $editor = User::factory()->create();
+        $editor->givePermissionTo(Permission::firstOrCreate(['name' => 'Update:Prompt']));
+        $this->actingAs($editor);
+        $prompt = Prompt::factory()->create();
+        $prompt->forceFill(['quality_status' => 'passed', 'risk_status' => 'low'])->save();
+        $prompt->update(['is_published' => true]);
+        $payload = [
+            'kind' => 'prompt', 'slot' => 1, 'record_id' => $prompt->id, 'fingerprint' => TodayReview::fingerprint($prompt),
+            'title' => 'Prompt trial', 'summary' => 'A summary', 'article' => str_repeat('Trial result. ', 50),
+            'test_input' => 'Input', 'test_output' => 'Output', 'test_method' => 'Text trial', 'model' => 'Codex',
+        ];
+        $this->withToken(str_repeat('t', 64))->postJson('/api/v1/today/reviews', $payload)->assertCreated();
+        $this->postJson('/api/v1/today/reviews', array_replace($payload, ['slot' => 3]))->assertUnprocessable();
+        $this->postJson('/api/v1/today/reviews', array_replace($payload, ['slot' => 2]))->assertConflict();
+    }
+
+    public function test_editor_cannot_publish_when_tested_source_changed(): void
+    {
+        $skill = Skill::factory()->published()->create();
+        $review = TodayReview::factory()->create(['skill_id' => $skill->id, 'source_fingerprint' => TodayReview::fingerprint($skill)]);
+        $skill->update(['instructions' => 'Changed instructions']);
+        $editor = User::factory()->create();
+        $editor->assignRole(Role::firstOrCreate(['name' => 'panel_user']));
+        foreach (['ViewAny:Skill', 'Update:Skill'] as $permission) {
+            $editor->givePermissionTo(Permission::firstOrCreate(['name' => $permission]));
+        }
+        $this->actingAs($editor);
+        Filament::setCurrentPanel(Filament::getPanel('manage'));
+        Livewire::test(ManageTodayReviews::class)->callTableAction('publish', $review);
+        $this->assertFalse($review->refresh()->is_published);
+    }
+}
