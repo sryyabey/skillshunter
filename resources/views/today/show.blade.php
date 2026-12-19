@@ -1,5 +1,15 @@
 @extends('layouts.public')
 @section('title', $review->title.' | Today | SkillsHunter')
+@php
+  $articleSchema = [
+    '@context' => 'https://schema.org',
+    '@type' => 'Article',
+    'headline' => $review->title,
+    'description' => $review->summary,
+    'mainEntityOfPage' => route('today.show', $review),
+    'publisher' => ['@type' => 'Organization', 'name' => 'SkillsHunter', 'url' => route('welcome')],
+  ];
+@endphp
 @push('meta')
   <meta name="description" content="{{ $review->summary }}">
   <link rel="canonical" href="{{ route('today.show', $review) }}">
@@ -9,6 +19,9 @@
   <meta property="og:description" content="{{ $review->summary }}">
   <meta property="og:url" content="{{ route('today.show', $review) }}">
   <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{{ $review->title }}">
+  <meta name="twitter:description" content="{{ $review->summary }}">
+  <script type="application/ld+json">{!! json_encode($articleSchema, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) !!}</script>
 @endpush
 @section('content')
 <article class="max-w-3xl mx-auto px-4 sm:px-6 py-12">

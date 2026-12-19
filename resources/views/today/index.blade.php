@@ -1,4 +1,23 @@
 @extends('layouts.public')
+@php
+  $page = $reviews->currentPage();
+  $canonical = $page > 1 ? route('today.index', ['page' => $page]) : route('today.index');
+  $pageTitle = 'Today: AI Skills and Prompts Tested'.($page > 1 ? ' - Page '.$page : '').' | SkillsHunter';
+  $pageDescription = 'Explore practical trials of AI skills and prompts, including the inputs, results and lessons from each test.';
+@endphp
+@section('title', $pageTitle)
+@push('meta')
+  <meta name="description" content="{{ $pageDescription }}">
+  <link rel="canonical" href="{{ $canonical }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SkillsHunter">
+  <meta property="og:title" content="{{ $pageTitle }}">
+  <meta property="og:description" content="{{ $pageDescription }}">
+  <meta property="og:url" content="{{ $canonical }}">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{{ $pageTitle }}">
+  <meta name="twitter:description" content="{{ $pageDescription }}">
+@endpush
 @section('content')
 <div class="max-w-6xl mx-auto px-4 sm:px-6 py-12">
   <p class="text-xs font-mono text-emeraldTrust mb-4">TODAY · THE DAILY LAB</p>

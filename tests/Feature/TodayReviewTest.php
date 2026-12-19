@@ -137,4 +137,27 @@ class TodayReviewTest extends TestCase
         Livewire::test(ManageTodayReviews::class)->filterTable('is_published', false)->assertCanSeeTableRecords([$draft])->assertCanNotSeeTableRecords([$prompt]);
         Livewire::test(ManageTodayReviews::class)->filterTable('review_date', ['from' => '2026-12-19'])->assertCanSeeTableRecords([$draft])->assertCanNotSeeTableRecords([$prompt]);
     }
+
+    public function test_today_metadata_and_sitemap_only_expose_visible_reviews(): void
+    {
+        $skill = Skill::factory()->published()->create();
+        $review = TodayReview::factory()->create([
+            'skill_id' => $skill->id, 'is_published' => true, 'title' => 'A tested skill', 'summary' => 'A practical review.',
+            'review_date' => now('Europe/Istanbul')->toDateString(), 'slot' => 1,
+        ]);
+        $draft = TodayReview::factory()->create(['is_published' => false, 'slot' => 2]);
+        $future = TodayReview::factory()->create(['is_published' => true, 'review_date' => now('Europe/Istanbul')->addDay()->toDateString()]);
+        $hiddenSkill = Skill::factory()->create();
+        $hidden = TodayReview::factory()->create(['is_published' => true, 'skill_id' => $hiddenSkill->id, 'review_date' => now('Europe/Istanbul')->subDay()->toDateString()]);
+        $this->get('/today')->assertOk()->assertSee('Today: AI Skills and Prompts Tested')
+            ->assertSee('<link rel="canonical" href="'.route('today.index').'">', false);
+        $this->get('/today?page=2')->assertOk()->assertSee('<link rel="canonical" href="'.route('today.index', ['page' => 2]).'">', false);
+        $this->get('/today/'.$review->id)->assertOk()->assertSee('<meta property="og:title" content="A tested skill">', false)
+            ->assertSee('"@type":"Article"', false)->assertSee('"headline":"A tested skill"', false);
+        $sitemap = $this->get('/sitemap.xml')->assertOk();
+        $sitemap->assertSee(route('today.index'), false)->assertSee(route('today.show', $review), false);
+        foreach ([$draft, $future, $hidden] as $excluded) {
+            $sitemap->assertDontSee(route('today.show', $excluded), false);
+        }
+    }
 }

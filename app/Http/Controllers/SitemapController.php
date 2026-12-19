@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Prompt;
 use App\Models\Skill;
+use App\Models\TodayReview;
 use Illuminate\Http\Response;
 use XMLWriter;
 
@@ -28,6 +29,16 @@ class SitemapController extends Controller
         $xml->startElement('url');
         $xml->writeElement('loc', $origin.route('prompts.index', absolute: false));
         $xml->endElement();
+
+        $xml->startElement('url');
+        $xml->writeElement('loc', $origin.route('today.index', absolute: false));
+        $xml->endElement();
+
+        foreach (TodayReview::visible()->select('id')->lazyById() as $review) {
+            $xml->startElement('url');
+            $xml->writeElement('loc', $origin.route('today.show', $review, absolute: false));
+            $xml->endElement();
+        }
 
         foreach (Prompt::published()->select('category')->distinct()->pluck('category') as $category) {
             if (! array_key_exists($category, Prompt::CATEGORIES)) {
