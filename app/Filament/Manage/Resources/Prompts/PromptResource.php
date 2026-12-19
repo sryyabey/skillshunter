@@ -64,7 +64,7 @@ class PromptResource extends Resource
             TextEntry::make('risk_status')->label('Risk status'),
             TextEntry::make('quality_report')->state(fn (?Prompt $record): string => json_encode($record?->quality_report, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) ?: '')->columnSpanFull(),
             TextEntry::make('risk_report')->state(fn (?Prompt $record): string => json_encode($record?->risk_report, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) ?: '')->columnSpanFull(),
-            Toggle::make('is_published')->label('Published')->helperText('Requires passed quality, low risk, approved source and editor permission.'),
+            Toggle::make('is_published')->label('Published')->helperText('Requires passed quality, low or medium risk, approved source and editor permission.'),
         ]);
     }
 
@@ -96,7 +96,7 @@ class PromptResource extends Resource
                     ->label('Publish')
                     ->authorizeIndividualRecords('update')
                     ->requiresConfirmation()
-                    ->modalDescription('Publish selected prompts that have passed quality review, have low risk and an approved source. Ineligible prompts will be skipped.')
+                    ->modalDescription('Publish selected prompts that have passed quality review, have low or medium risk and an approved source. Ineligible prompts will be skipped.')
                     ->action(function (Collection $records, BulkAction $action): void {
                         foreach ($records as $prompt) {
                             try {

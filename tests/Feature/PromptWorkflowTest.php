@@ -123,21 +123,24 @@ class PromptWorkflowTest extends TestCase
         $highRisk = Prompt::factory()->create();
         $unapproved = Prompt::factory()->create();
         $last = Prompt::factory()->create();
-        foreach ([$first, $highRisk, $unapproved, $last] as $prompt) {
+        $medium = Prompt::factory()->create();
+        foreach ([$first, $highRisk, $unapproved, $last, $medium] as $prompt) {
             $prompt->forceFill(['quality_status' => 'passed', 'risk_status' => 'low'])->save();
         }
         $highRisk->forceFill(['risk_status' => 'high'])->save();
+        $medium->forceFill(['risk_status' => 'medium'])->save();
         $unapproved->source->update(['reuse_approved' => false]);
 
         Livewire::test(ManagePrompts::class)
-            ->callTableBulkAction('publish', [$first, $pending, $highRisk, $unapproved, $last])
+            ->callTableBulkAction('publish', [$first, $pending, $highRisk, $unapproved, $last, $medium])
             ->assertHasNoTableBulkActionErrors();
 
-        foreach ([$first, $last] as $prompt) {
+        foreach ([$first, $last, $medium] as $prompt) {
             $this->assertTrue($prompt->refresh()->is_published);
             $this->assertSame($editor->id, $prompt->approved_by);
             $this->assertNotNull($prompt->approved_at);
         }
+        $this->getJson('/api/public/v1/prompts/'.$medium->slug)->assertOk();
         foreach ([$pending, $highRisk, $unapproved] as $prompt) {
             $this->assertFalse($prompt->refresh()->is_published);
             $this->assertNull($prompt->approved_by);
@@ -166,7 +169,7 @@ class PromptWorkflowTest extends TestCase
             'Source is disabled.',
             'Source content reuse is not approved.',
             'Quality review: pending; passed required.',
-            'Risk review: pending; low required.',
+            'Risk review: pending; low or medium required.',
         ], $prompt->publicationBlockers());
 
         try {
@@ -187,7 +190,7 @@ class PromptWorkflowTest extends TestCase
         $prompt->forceFill(['quality_status' => 'passed', 'risk_status' => 'high'])->save();
         $this->assertSame([
             'Prompt URL is outside the approved source URL.',
-            'Risk review: high; low required.',
+            'Risk review: high; low or medium required.',
         ], $prompt->publicationBlockers());
     }
 

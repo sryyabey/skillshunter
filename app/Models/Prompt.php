@@ -86,8 +86,8 @@ class Prompt extends Model
         if ($this->quality_status !== 'passed') {
             $blockers[] = "Quality review: {$this->quality_status}; passed required.";
         }
-        if ($this->risk_status !== 'low') {
-            $blockers[] = "Risk review: {$this->risk_status}; low required.";
+        if (! in_array($this->risk_status, ['low', 'medium'], true)) {
+            $blockers[] = "Risk review: {$this->risk_status}; low or medium required.";
         }
 
         return $blockers;
@@ -109,7 +109,7 @@ class Prompt extends Model
     #[Scope]
     protected function published(Builder $query): void
     {
-        $query->where('is_published', true)->where('quality_status', 'passed')->where('risk_status', 'low')
+        $query->where('is_published', true)->where('quality_status', 'passed')->whereIn('risk_status', ['low', 'medium'])
             ->whereNotNull('approved_by')->whereNotNull('approved_at')
             ->whereHas('source', fn (Builder $source) => $source->where('is_enabled', true)->where('reuse_approved', true));
     }
