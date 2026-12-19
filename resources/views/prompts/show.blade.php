@@ -20,6 +20,7 @@
     <p class="font-mono text-xs text-muted uppercase mb-3">{{ $prompt->language }} · PROMPT LIBRARY</p>
     <h1 class="font-serif text-4xl sm:text-5xl tracking-tight break-words mb-4">{{ $prompt->title }}</h1>
     <p class="text-muted leading-relaxed">{{ $prompt->summary }}</p>
+    <div class="mt-6">@include('layouts.partials.share', ['shareUrl' => route('prompts.show', $prompt->slug), 'shareTitle' => $prompt->title])</div>
   </header>
   <div class="grid lg:grid-cols-3 gap-6 items-start">
     <div class="lg:col-span-2 min-w-0 space-y-6">

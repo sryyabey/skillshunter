@@ -9,7 +9,12 @@
   <meta property="og:title" content="{{ $seo['title'] }}">
   <meta property="og:description" content="{{ $seo['description'] }}">
   <meta property="og:url" content="{{ $seo['canonical'] }}">
-  <meta name="twitter:card" content="summary">
+  @isset($prompt)
+    <meta property="og:image" content="{{ asset('images/prompts-share.png') }}">
+    <meta property="og:image:alt" content="SkillsHunter Prompts: find your next prompt">
+    <meta name="twitter:image" content="{{ asset('images/prompts-share.png') }}">
+  @endisset
+  <meta name="twitter:card" content="{{ isset($prompt) ? 'summary_large_image' : 'summary' }}">
   <meta name="twitter:title" content="{{ $seo['title'] }}">
   <meta name="twitter:description" content="{{ $seo['description'] }}">
   <script type="application/ld+json">{!! json_encode($seo['schema'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) !!}</script>

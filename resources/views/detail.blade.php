@@ -24,6 +24,12 @@
   <meta property="og:title" content="{{ $pageTitle }}">
   <meta property="og:description" content="{{ $pageDescription }}">
   <meta property="og:url" content="{{ $canonicalUrl }}">
+  <meta property="og:image" content="{{ asset('images/skills-share.png') }}">
+  <meta property="og:image:alt" content="SkillsHunter Skills: discover useful AI skills">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ $pageTitle }}">
+  <meta name="twitter:description" content="{{ $pageDescription }}">
+  <meta name="twitter:image" content="{{ asset('images/skills-share.png') }}">
 @endpush
 
 @push('meta')
@@ -104,6 +110,7 @@ SKILL #{{ $skill->id }} @if ($skill->version) • VERSION {{ $skill->version }} 
         <p class="text-base sm:text-lg text-muted leading-relaxed">
           {{ $skill->summary }}
         </p>
+        <div class="mt-6">@include('layouts.partials.share', ['shareUrl' => route('detail', $skill->slug), 'shareTitle' => $skill->title])</div>
       </div>
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2 bg-white border border-borderline rounded-2xl p-4">
         @if ($skill->approved_reviews_count)
