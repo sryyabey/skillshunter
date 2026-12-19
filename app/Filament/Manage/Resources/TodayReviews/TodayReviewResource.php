@@ -66,7 +66,7 @@ class TodayReviewResource extends Resource
         if (! $eligible || ! $source || ! hash_equals($record->source_fingerprint, TodayReview::fingerprint($source))) {
             return 'Source changed or is no longer published. A new test is required.';
         }
-        $record->update(['is_published' => true, 'published_by' => Auth::id(), 'published_at' => now()]);
+        $record->update(['is_published' => true, 'published_by' => Auth::id(), 'published_at' => $record->published_at ?? now()]);
 
         return null;
     }
@@ -108,7 +108,7 @@ class TodayReviewResource extends Resource
                     }
                 }),
             Action::make('unpublish')->requiresConfirmation()->visible(fn (TodayReview $record): bool => $record->is_published && self::canEditReview($record))
-                ->action(fn (TodayReview $record) => $record->update(['is_published' => false, 'published_by' => null, 'published_at' => null])),
+                ->action(fn (TodayReview $record) => $record->update(['is_published' => false, 'published_by' => null])),
         ])->toolbarActions([
             BulkActionGroup::make([
                 BulkAction::make('publish')

@@ -160,4 +160,37 @@ class TodayReviewTest extends TestCase
             $sitemap->assertDontSee(route('today.show', $excluded), false);
         }
     }
+
+    public function test_publication_date_is_preserved_and_shared_with_social_metadata(): void
+    {
+        $skill = Skill::factory()->published()->create();
+        $review = TodayReview::factory()->create(['skill_id' => $skill->id, 'source_fingerprint' => TodayReview::fingerprint($skill)]);
+        $editor = User::factory()->create();
+        $editor->assignRole(Role::firstOrCreate(['name' => 'panel_user']));
+        foreach (['ViewAny:Skill', 'Update:Skill'] as $permission) {
+            $editor->givePermissionTo(Permission::firstOrCreate(['name' => $permission]));
+        }
+        $this->actingAs($editor);
+        Filament::setCurrentPanel(Filament::getPanel('manage'));
+        $this->travelTo(now()->startOfSecond());
+        Livewire::test(ManageTodayReviews::class)->callTableAction('publish', $review);
+        $published = $review->refresh()->published_at->toAtomString();
+        $this->get(route('today.show', $review))->assertOk()
+            ->assertSee('"datePublished":"'.$published.'"', false)
+            ->assertSee('property="article:published_time" content="'.$published.'"', false)
+            ->assertSee('property="og:image" content="'.asset('images/today-share.png').'"', false)
+            ->assertSee('name="twitter:card" content="summary_large_image"', false);
+        Livewire::test(ManageTodayReviews::class)->callTableAction('unpublish', $review);
+        $this->assertSame($published, $review->refresh()->published_at->toAtomString());
+        $this->travel(2)->days();
+        Livewire::test(ManageTodayReviews::class)->callTableAction('publish', $review->refresh());
+        $this->assertSame($published, $review->refresh()->published_at->toAtomString());
+        $this->assertTrue($review->is_published);
+    }
+
+    public function test_missing_publication_date_is_not_invented(): void
+    {
+        $review = TodayReview::factory()->create(['is_published' => true, 'published_at' => null]);
+        $this->get(route('today.show', $review))->assertOk()->assertDontSee('datePublished')->assertDontSee('article:published_time');
+    }
 }
