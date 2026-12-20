@@ -9,6 +9,7 @@ use App\Models\TodayReview;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -192,5 +193,21 @@ class TodayReviewTest extends TestCase
     {
         $review = TodayReview::factory()->create(['is_published' => true, 'published_at' => null]);
         $this->get(route('today.show', $review))->assertOk()->assertDontSee('datePublished')->assertDontSee('article:published_time');
+    }
+
+    public function test_visitors_can_filter_public_trials_by_review_date(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-20 12:00:00', 'Europe/Istanbul'));
+        $past = TodayReview::factory()->create(['title' => 'Past public trial', 'review_date' => '2026-12-19', 'is_published' => true, 'slot' => 1]);
+        $current = TodayReview::factory()->create(['title' => 'Current public trial', 'review_date' => '2026-12-20', 'is_published' => true, 'slot' => 1]);
+        $draft = TodayReview::factory()->create(['title' => 'Past private draft', 'review_date' => '2026-12-19', 'is_published' => false, 'slot' => 2]);
+        $this->get('/today?date=2026-12-19')->assertOk()->assertSee($past->title)->assertDontSee($current->title)
+            ->assertDontSee($draft->title)->assertSee('value="2026-12-19"', false)
+            ->assertSee('name="robots" content="noindex, follow"', false)->assertSee('View all days');
+        $this->get('/today?date=2026-12-18')->assertOk()->assertSee('No trials were published for this day.');
+        $this->getJson('/today?date=2026-13-01')->assertUnprocessable();
+        $this->getJson('/today?date=2026-12-21')->assertUnprocessable();
+        $this->getJson('/today?date[]=2026-12-19')->assertUnprocessable();
+        $this->get('/today')->assertOk()->assertSee($past->title)->assertSee($current->title)->assertDontSee($draft->title);
     }
 }
