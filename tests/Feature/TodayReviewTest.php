@@ -202,8 +202,10 @@ class TodayReviewTest extends TestCase
         $current = TodayReview::factory()->create(['title' => 'Current public trial', 'review_date' => '2026-12-20', 'is_published' => true, 'slot' => 1]);
         $draft = TodayReview::factory()->create(['title' => 'Past private draft', 'review_date' => '2026-12-19', 'is_published' => false, 'slot' => 2]);
         $this->get('/today?date=2026-12-19')->assertOk()->assertSee($past->title)->assertDontSee($current->title)
-            ->assertDontSee($draft->title)->assertSee('value="2026-12-19"', false)
-            ->assertSee('name="robots" content="noindex, follow"', false)->assertSee('View all days');
+            ->assertDontSee($draft->title)->assertSee('datetime="2026-12-19"', false)
+            ->assertSee('name="robots" content="noindex, follow"', false)->assertSee('Show all')
+            ->assertSee('href="'.route('today.index', ['date' => '2026-12-18']).'"', false)
+            ->assertSee('href="'.route('today.index', ['date' => '2026-12-20']).'"', false);
         $this->get('/today?date=2026-12-18')->assertOk()->assertSee('No trials were published for this day.');
         $this->getJson('/today?date=2026-13-01')->assertUnprocessable();
         $this->getJson('/today?date=2026-12-21')->assertUnprocessable();
