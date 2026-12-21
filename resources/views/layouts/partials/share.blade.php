@@ -7,9 +7,9 @@
     ];
   @endphp
   <details class="mb-8 group">
-    <summary class="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-borderline bg-white px-5 text-sm font-semibold text-ink hover:border-emeraldTrust focus-visible:outline-emeraldTrust [&::-webkit-details-marker]:hidden">
+    <summary class="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-emeraldTrust bg-emeraldTrust px-5 text-sm font-semibold text-white transition-colors hover:border-ink hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emeraldTrust [&::-webkit-details-marker]:hidden">
       <svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"/></svg>
-      Share <span aria-hidden="true" class="transition-transform group-open:rotate-180">⌄</span>
+      Share <svg aria-hidden="true" class="size-4 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
     </summary>
     <div class="mt-4 flex flex-wrap items-center gap-2" aria-label="Share options">
       <button type="button" data-copy-today="" data-url="{{ $shareUrl }}" aria-label="Copy page link" title="Copy link" class="inline-flex size-11 items-center justify-center rounded-full border border-borderline bg-white text-ink hover:border-emeraldTrust hover:text-emeraldTrust focus-visible:outline-emeraldTrust"><svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
