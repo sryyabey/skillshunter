@@ -3,6 +3,19 @@
 @php
   $pageTitle = 'skillshunter.net — Curated AI Skills & Community Reviews';
   $pageDescription = 'Find AI agent skills by topic, read original SKILL.md instructions, and share what worked in your workflow.';
+  $categoryName = $categories->firstWhere('slug', $category)?->name;
+  $page = $skills->currentPage();
+  if ($search !== '') {
+    $pageTitle = 'Search AI skills: '.$search.' — SkillsHunter';
+    $pageDescription = 'Browse AI skills matching '.$search.' and explore their instructions and community reviews.';
+  } elseif ($categoryName) {
+    $pageTitle = $categoryName.' AI Skills — SkillsHunter';
+    $pageDescription = 'Explore '.$categoryName.' AI skills, read their original instructions, and discover community reviews on SkillsHunter.';
+  }
+  if ($page > 1) {
+    $pageTitle .= ' — Page '.$page;
+    $pageDescription .= ' Page '.$page.'.';
+  }
   $canonicalUrl = route('welcome', array_filter([
     'q' => $search,
     'category' => $category,
@@ -14,6 +27,9 @@
 
 @push('meta')
   <meta name="description" content="{{ $pageDescription }}">
+  @if ($search !== '' || ($skills->isEmpty() && ($category !== '' || $page > 1)))
+    <meta name="robots" content="noindex, follow">
+  @endif
   <link rel="canonical" href="{{ $canonicalUrl }}">
   <meta property="og:type" content="website">
   <meta property="og:title" content="{{ $pageTitle }}">

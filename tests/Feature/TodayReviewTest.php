@@ -152,7 +152,8 @@ class TodayReviewTest extends TestCase
         $hidden = TodayReview::factory()->create(['is_published' => true, 'skill_id' => $hiddenSkill->id, 'review_date' => now('Europe/Istanbul')->subDay()->toDateString()]);
         $this->get('/today')->assertOk()->assertSee('Today: AI Skills and Prompts Tested')
             ->assertSee('<link rel="canonical" href="'.route('today.index').'">', false);
-        $this->get('/today?page=2')->assertOk()->assertSee('<link rel="canonical" href="'.route('today.index', ['page' => 2]).'">', false);
+        $this->get('/today?page=2')->assertOk()->assertSee('<link rel="canonical" href="'.route('today.index', ['page' => 2]).'">', false)
+            ->assertSee('Page 2.', false);
         $this->get('/today/'.$review->id)->assertOk()->assertSee('<meta property="og:title" content="A tested skill">', false)
             ->assertSee('"@type":"Article"', false)->assertSee('"headline":"A tested skill"', false);
         $sitemap = $this->get('/sitemap.xml')->assertOk();

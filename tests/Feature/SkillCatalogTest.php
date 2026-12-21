@@ -22,6 +22,23 @@ class SkillCatalogTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_catalog_metadata_distinguishes_categories_pages_and_searches(): void
+    {
+        $skill = Skill::factory()->published()->create();
+        $category = $skill->category;
+
+        $this->get(route('welcome', ['category' => $category->slug]))->assertOk()
+            ->assertSee('<title>'.$category->name.' AI Skills — SkillsHunter</title>', false)
+            ->assertSee('Explore '.$category->name.' AI skills', false);
+        $this->get(route('welcome', ['page' => 2]))->assertOk()
+            ->assertSee('— Page 2</title>', false)
+            ->assertSee('Page 2.', false)
+            ->assertSee('<meta name="robots" content="noindex, follow">', false);
+        $this->get(route('welcome', ['q' => 'example']))->assertOk()
+            ->assertSee('Search AI skills: example', false)
+            ->assertSee('<meta name="robots" content="noindex, follow">', false);
+    }
+
     public function test_catalog_seeds_repeatedly_and_lists_published_skills_by_category_and_query(): void
     {
         $this->seed(SkillCatalogSeeder::class);

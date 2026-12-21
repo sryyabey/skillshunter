@@ -38,6 +38,9 @@ class PromptCatalogController extends Controller
         $description = $categoryName
             ? 'Explore '.$categoryName.' prompts reviewed for quality and risk. Personalize a template and copy it into your AI workflow.'
             : 'Browse reviewed AI prompts for games, Excel, images, writing and productivity. Personalize a template and copy it into your AI workflow.';
+        if ($page > 1) {
+            $description .= ' Page '.$page.'.';
+        }
         $canonical = $this->publicUrl('prompts.index', array_filter(
             ['q' => $search, 'category' => $category, 'page' => $page > 1 ? $page : null],
             fn (mixed $value): bool => $value !== '' && $value !== null,

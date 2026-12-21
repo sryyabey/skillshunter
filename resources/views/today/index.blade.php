@@ -4,6 +4,9 @@
   $canonical = route('today.index', array_filter(['date' => $selectedDate, 'page' => $page > 1 ? $page : null]));
   $pageTitle = 'Today: AI Skills and Prompts Tested'.($page > 1 ? ' - Page '.$page : '').' | SkillsHunter';
   $pageDescription = 'Explore practical trials of AI skills and prompts, including the inputs, results and lessons from each test.';
+  if ($page > 1) {
+    $pageDescription .= ' Page '.$page.'.';
+  }
   $activeDate = \Illuminate\Support\Carbon::parse($selectedDate ?? $today);
   $previousDate = $activeDate->copy()->subDay()->toDateString();
   $nextDate = $activeDate->copy()->addDay()->toDateString();

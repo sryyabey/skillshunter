@@ -117,6 +117,7 @@ class PromptCatalogTest extends TestCase
         }
         $response = $this->get('/prompts?category=spreadsheets&page=2&utm_source=test')->assertOk()
             ->assertSee('<title>Excel &amp; data AI Prompts — Page 2 — SkillsHunter</title>', false)
+            ->assertSee('Page 2.', false)
             ->assertSee('<meta name="robots" content="index, follow">', false)
             ->assertSee('<link rel="canonical" href="https://skillshunter.net/prompts?category=spreadsheets&amp;page=2">', false)
             ->assertSee('property="og:title"', false)->assertSee('name="twitter:description"', false);
