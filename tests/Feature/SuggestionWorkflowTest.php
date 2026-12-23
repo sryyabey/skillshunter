@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Filament\Manage\Resources\Skills\Pages\ManageSkills;
 use App\Filament\Manage\Resources\SkillSuggestions\Pages\ManageSkillSuggestions;
+use App\Jobs\NotifySuggestionPublished;
+use App\Mail\SuggestionPublished;
 use App\Models\RiskAiResult;
 use App\Models\RiskAiRun;
 use App\Models\Skill;
@@ -12,6 +14,8 @@ use App\Models\User;
 use App\Support\GitHubSuggestionSource;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
@@ -21,6 +25,32 @@ use Tests\TestCase;
 class SuggestionWorkflowTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_optional_notification_email_is_validated_and_saved(): void
+    {
+        $data = SkillSuggestion::factory()->make()->toArray();
+        $this->post(route('suggestions.store'), [...$data, 'notification_email' => 'invalid'])
+            ->assertSessionHasErrors('notification_email');
+        $this->post(route('suggestions.store'), [...$data, 'notification_email' => 'reader@example.com'])
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('skill_suggestions', ['notification_email' => 'reader@example.com']);
+        $this->post(route('suggestions.store'), $data)->assertSessionHasNoErrors();
+    }
+
+    public function test_notification_is_sent_only_for_published_linked_skills_and_only_once(): void
+    {
+        Mail::fake();
+        $skill = Skill::factory()->create(['is_published' => false]);
+        $suggestion = SkillSuggestion::factory()->create(['skill_id' => $skill->id, 'review_status' => 'linked', 'notification_email' => 'reader@example.com']);
+        (new NotifySuggestionPublished($suggestion->id))->handle();
+        Mail::assertNothingSent();
+        $skill->forceFill(['is_published' => true])->saveQuietly();
+        (new NotifySuggestionPublished($suggestion->id))->handle();
+        (new NotifySuggestionPublished($suggestion->id))->handle();
+        Mail::assertSent(SuggestionPublished::class, 1);
+        Mail::assertSent(SuggestionPublished::class, fn (SuggestionPublished $mail): bool => $mail->hasTo('reader@example.com') && $mail->skillSlug === $skill->slug);
+        $this->assertNotNull($suggestion->fresh()->publication_notified_at);
+    }
 
     public function test_draft_suggestion_link_searches_skills_by_slug(): void
     {
@@ -81,9 +111,10 @@ class SuggestionWorkflowTest extends TestCase
 
     public function test_finder_lease_links_only_the_requested_revision_and_tracks_reviews(): void
     {
+        Queue::fake();
         config(['skill-integration.token' => str_repeat('t', 40)]);
         $commit = str_repeat('a', 40);
-        $suggestion = SkillSuggestion::factory()->create(['review_status' => 'queued']);
+        $suggestion = SkillSuggestion::factory()->create(['review_status' => 'queued', 'notification_email' => 'reader@example.com']);
         $skill = Skill::factory()->create(['source_url' => "https://github.com/example/skills/blob/{$commit}/example/SKILL.md",
             'source_commit' => $commit, 'source_markdown' => '# Instructions']);
         $this->postJson('/api/v1/suggestion-reviews/claim')->assertUnauthorized();
@@ -121,6 +152,7 @@ class SuggestionWorkflowTest extends TestCase
         Livewire::test(ManageSkillSuggestions::class)->callTableAction('publish', $suggestion->fresh())->assertHasNoTableActionErrors();
         $this->assertTrue($skill->fresh()->is_published);
         $this->assertSame('published', $suggestion->fresh()->reviewOutcome());
+        Queue::assertPushed(NotifySuggestionPublished::class, fn (NotifySuggestionPublished $job): bool => $job->suggestionId === $suggestion->id);
     }
 
     public function test_editor_can_queue_suggestion_for_finder(): void

@@ -10,13 +10,13 @@ class SkillSuggestion extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['author', 'title', 'body', 'github_url'];
+    protected $fillable = ['author', 'title', 'body', 'github_url', 'notification_email'];
 
-    protected $hidden = ['review_lease'];
+    protected $hidden = ['review_lease', 'notification_email'];
 
     protected function casts(): array
     {
-        return ['review_lease_until' => 'datetime'];
+        return ['review_lease_until' => 'datetime', 'publication_notified_at' => 'datetime'];
     }
 
     public function skill(): BelongsTo

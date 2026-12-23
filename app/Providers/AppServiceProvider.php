@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use App\Jobs\NotifySuggestionPublished;
 use App\Jobs\SubmitIndexNowUrls;
 use App\Models\Skill;
+use App\Models\SkillSuggestion;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 use Throwable;
@@ -23,6 +25,19 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Skill::saved(function (Skill $skill): void {
+            if ($skill->is_published && $skill->wasChanged('is_published')) {
+                SkillSuggestion::where('skill_id', $skill->id)->where('review_status', 'linked')
+                    ->whereNotNull('notification_email')->whereNull('publication_notified_at')
+                    ->pluck('id')->each(fn ($id) => $this->notifySuggestionAfterCommit($id));
+            }
+        });
+        SkillSuggestion::saved(function (SkillSuggestion $suggestion): void {
+            if ($suggestion->wasChanged(['skill_id', 'review_status']) && $suggestion->review_status === 'linked'
+                && $suggestion->notification_email && ! $suggestion->publication_notified_at && $suggestion->skill?->is_published) {
+                $this->notifySuggestionAfterCommit($suggestion->id);
+            }
+        });
         Skill::saved(function (Skill $skill): void {
             if (! $skill->is_published && ! $skill->getOriginal('is_published')) {
                 return;
@@ -44,6 +59,17 @@ class AppServiceProvider extends ServiceProvider
         Skill::deleted(function (Skill $skill): void {
             if ($skill->is_published) {
                 $this->submitIndexNowAfterCommit([$skill->slug]);
+            }
+        });
+    }
+
+    private function notifySuggestionAfterCommit(int $id): void
+    {
+        DB::afterCommit(function () use ($id): void {
+            try {
+                NotifySuggestionPublished::dispatch($id);
+            } catch (Throwable $exception) {
+                report($exception);
             }
         });
     }

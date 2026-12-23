@@ -39,6 +39,7 @@ class SkillSuggestionResource extends Resource
             ->components([
                 TextInput::make('title')->required()->maxLength(160),
                 TextInput::make('author')->required()->maxLength(100),
+                TextInput::make('notification_email')->label('Notification email')->email()->maxLength(255),
                 TextInput::make('github_url')->label('GitHub repository, folder or SKILL.md URL')->url()->maxLength(2048)
                     ->regex(GitHubSuggestionSource::PATTERN)
                     ->disabled(fn (?SkillSuggestion $record): bool => $record !== null && ! in_array($record->review_status, ['new', 'failed'], true)),

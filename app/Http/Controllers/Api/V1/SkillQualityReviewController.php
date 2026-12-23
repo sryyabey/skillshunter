@@ -49,7 +49,7 @@ class SkillQualityReviewController extends Controller
                         ->orWhereIn('id', DB::table('skill_discovered_sources')->select('skill_id')->whereNotNull('skill_id')))
                     ->where(fn (Builder $query) => $query->whereNull('ai_review_lease_until')->orWhere('ai_review_lease_until', '<=', now()));
             }
-            $skill = $query->orderBy('created_at')->orderBy('id')->lockForUpdate()->first();
+            $skill = $query->suggestedFirst()->orderBy('created_at')->orderBy('id')->lockForUpdate()->first();
 
             if (! $skill) {
                 return response()->json(['api_version' => 2, 'data' => null]);

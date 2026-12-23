@@ -199,6 +199,9 @@
         <input id="suggest-title" name="title" value="{{ old('title') }}" required maxlength="160" class="px-3 py-2 border border-borderline rounded-lg">
         <label for="suggest-author">Your name</label>
         <input id="suggest-author" name="author" value="{{ old('author') }}" required maxlength="100" class="px-3 py-2 border border-borderline rounded-lg">
+        <label for="suggest-email">Email address (optional)</label>
+        <input id="suggest-email" name="notification_email" type="email" autocomplete="email" value="{{ old('notification_email') }}" maxlength="255" class="px-3 py-2 border border-borderline rounded-lg">
+        <p class="text-xs text-muted">We’ll email you if your suggested skill is published.</p>
         <label for="suggest-github">GitHub repository, folder or SKILL.md link</label>
         <input id="suggest-github" name="github_url" type="url" value="{{ old('github_url') }}" required maxlength="2048" placeholder="https://github.com/owner/repository" class="px-3 py-2 border border-borderline rounded-lg">
         <p class="text-xs text-muted">Use a public GitHub repository, folder, or direct SKILL.md link. If it contains multiple skills, we may ask for a direct file link. For branch names containing slashes, use a commit permalink.</p>

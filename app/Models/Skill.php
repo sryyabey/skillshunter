@@ -26,6 +26,12 @@ class Skill extends Model
 
     protected $hidden = ['ai_review_lease_hash'];
 
+    #[Scope]
+    protected function suggestedFirst(Builder $query): void
+    {
+        $query->orderByRaw("CASE WHEN EXISTS (SELECT 1 FROM skill_suggestions WHERE skill_suggestions.skill_id = skills.id AND skill_suggestions.review_status = 'linked') THEN 0 ELSE 1 END");
+    }
+
     protected static function booted(): void
     {
         static::saving(function (Skill $skill): void {

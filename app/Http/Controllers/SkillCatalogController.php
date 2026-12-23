@@ -250,6 +250,7 @@ class SkillCatalogController extends Controller
             'author' => ['required', 'string', 'max:100'],
             'title' => ['required', 'string', 'max:160'],
             'body' => ['required', 'string', 'max:3000'],
+            'notification_email' => ['nullable', 'email', 'max:255'],
             'github_url' => ['required', 'string', 'max:2048', 'regex:'.GitHubSuggestionSource::PATTERN],
         ]));
 

@@ -49,7 +49,7 @@ class OrchestratorController extends Controller
             $promptQueues[$stage] = ['ready' => $ready, 'pending' => $pending];
         }
 
-        $target = $request->boolean('scoped_skills') ? (clone $quality)->where($available)->orderBy('created_at')->orderBy('id')->first() : null;
+        $target = $request->boolean('scoped_skills') ? (clone $quality)->where($available)->suggestedFirst()->orderBy('created_at')->orderBy('id')->first() : null;
 
         return response()->json(['data' => [
             'manual_requests_supported' => true,
@@ -57,7 +57,7 @@ class OrchestratorController extends Controller
             'skills' => [
                 'quality_ready' => (clone $quality)->where($available)->count(), 'quality_pending' => $quality->count(),
                 'quality_target' => $target ? ['skill_slug' => $target->slug, 'source_revision' => ['url' => $target->source_url, 'commit' => $target->source_commit, 'sha256' => hash('sha256', $target->source_markdown ?? '')]] : null,
-                'risk_ready' => $risk->count(), 'risk_next' => (clone $risk)->orderBy('ai_reviewed_at')->orderBy('id')->value('slug'),
+                'risk_ready' => $risk->count(), 'risk_next' => (clone $risk)->suggestedFirst()->orderBy('ai_reviewed_at')->orderBy('id')->value('slug'),
             ],
             'prompts' => $promptQueues,
             'prompt_source_available' => PromptSource::supported()->where('is_enabled', true)->where('reuse_approved', true)->exists(),

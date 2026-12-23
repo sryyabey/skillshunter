@@ -6,6 +6,7 @@ use App\Models\Prompt;
 use App\Models\PromptJob;
 use App\Models\PromptSource;
 use App\Models\Skill;
+use App\Models\SkillSuggestion;
 use App\Services\PromptWorkflow;
 use Database\Seeders\PromptSourcesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -15,6 +16,27 @@ use Tests\TestCase;
 class OrchestratorApiTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_suggested_skills_take_priority_in_controller_and_risk_queues(): void
+    {
+        config(['skill-integration.quality_token' => str_repeat('q', 64)]);
+        $source = ['source_url' => 'https://github.com/example/repo/blob/'.str_repeat('a', 40).'/SKILL.md', 'source_commit' => str_repeat('a', 40), 'source_markdown' => '# Instructions'];
+        Skill::factory()->create($source);
+        $suggested = Skill::factory()->create($source);
+        SkillSuggestion::factory()->create(['skill_id' => $suggested->id, 'review_status' => 'linked']);
+
+        $this->withToken(str_repeat('q', 64))->postJson('/api/v1/skill-quality-reviews/claim', [])
+            ->assertOk()->assertJsonPath('data.id', $suggested->id);
+
+        $ordinaryRisk = Skill::factory()->create($source);
+        $ordinaryRisk->forceFill(['ai_reviewed_at' => now()->subDay()])->save();
+        $suggestedRisk = Skill::factory()->create($source);
+        $suggestedRisk->forceFill(['ai_reviewed_at' => now()])->save();
+        SkillSuggestion::factory()->create(['skill_id' => $suggestedRisk->id, 'review_status' => 'linked']);
+
+        $this->getJson('/api/v1/orchestrator/snapshot')->assertOk()
+            ->assertJsonPath('data.skills.risk_next', $suggestedRisk->slug);
+    }
 
     public function test_snapshot_is_authenticated_and_does_not_claim_or_expose_sources(): void
     {
