@@ -204,7 +204,8 @@ class TodayReviewTest extends TestCase
         $draft = TodayReview::factory()->create(['title' => 'Past private draft', 'review_date' => '2026-12-19', 'is_published' => false, 'slot' => 2]);
         $this->get('/today?date=2026-12-19')->assertOk()->assertSee($past->title)->assertDontSee($current->title)
             ->assertDontSee($draft->title)->assertSee('datetime="2026-12-19"', false)
-            ->assertSee('name="robots" content="noindex, follow"', false)->assertSee('Show all')
+            ->assertSee('name="robots" content="noindex, follow"', false)->assertSee('All days')
+            ->assertSee('name="date" type="date" value="2026-12-19" max="2026-12-20"', false)
             ->assertSee('href="'.route('today.index', ['date' => '2026-12-18']).'"', false)
             ->assertSee('href="'.route('today.index', ['date' => '2026-12-20']).'"', false);
         $this->get('/today?date=2026-12-18')->assertOk()->assertSee('No trials were published for this day.');
