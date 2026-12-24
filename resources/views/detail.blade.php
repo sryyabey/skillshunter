@@ -163,6 +163,19 @@ SKILL #{{ $skill->id }} @if ($skill->version) • VERSION {{ $skill->version }} 
   <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
       <div class="lg:col-span-8 min-w-0 space-y-10">
+        <section aria-labelledby="decision-heading" class="rounded-2xl border border-emeraldTrust/25 bg-white p-6 space-y-4">
+          <h2 id="decision-heading" class="font-serif text-2xl">Is this right for your task?</h2>
+          <dl class="space-y-4 text-sm">
+            <div><dt class="font-semibold mb-1">What it helps you do</dt><dd class="text-muted">{{ $skill->summary }}</dd></div>
+            <div><dt class="font-semibold mb-1">Getting started</dt><dd class="text-muted whitespace-pre-wrap">{{ $decisionSetup ?: 'No source-backed setup excerpt is available here. Check the original source and its companion files before installing.' }}</dd></div>
+            <div><dt class="font-semibold mb-1">Limits and unsuitable uses</dt><dd class="text-muted">
+              @if ($decisionLimitations)<ul class="list-disc pl-5 space-y-1">@foreach ($decisionLimitations as $limitation)<li>{{ $limitation }}</li>@endforeach</ul>
+              @else No source-backed limitations excerpt is available here. This does not mean there are no limitations. @endif
+            </dd></div>
+          </dl>
+          <a href="#observed-trials" class="inline-flex min-h-11 items-center text-sm text-emeraldTrust underline">See recorded trials and version status</a>
+        </section>
+        @include('catalog.trials', ['record' => $skill])
         @if ($showEditorNote || filled($skill->use_cases))
           <section class="bg-white border border-borderline rounded-2xl p-6 sm:p-7 space-y-4">
             @if ($showEditorNote)
@@ -213,7 +226,7 @@ SKILL #{{ $skill->id }} @if ($skill->version) • VERSION {{ $skill->version }} 
           </p>
           @if (filled($instructions))
             <div class="flex flex-wrap items-center gap-2">
-              <a href="{{ route('skills.download', $skill->slug) }}" class="px-3 py-2 text-xs font-medium border border-borderline bg-white rounded-lg">↓ Download .md</a>
+              <a href="{{ route('skills.download', $skill->slug) }}" data-catalog-action="catalog_download_requested" data-record-kind="skill" data-record-id="{{ $skill->id }}" class="px-3 py-2 text-xs font-medium border border-borderline bg-white rounded-lg">↓ Download .md</a>
               <button type="button" id="copyInstructions" command="--copy" commandfor="skillPromptText" class="px-4 py-2 text-xs font-semibold bg-ink text-paper hover:bg-emeraldTrust rounded-lg">
                 Copy Instructions
               </button>
@@ -232,6 +245,7 @@ SKILL #{{ $skill->id }} @if ($skill->version) • VERSION {{ $skill->version }} 
             @endif
           @endif
         </section>
+        @include('catalog.outcome-form', ['record' => $skill])
         <section id="reviews" class="space-y-6 pt-2">
           <div class="flex flex-wrap items-end justify-between gap-2 border-b border-borderline pb-3">
             <div>
@@ -317,6 +331,8 @@ SKILL #{{ $skill->id }} @if ($skill->version) • VERSION {{ $skill->version }} 
         let message;
         try {
           await navigator.clipboard.writeText(target.textContent);
+          window.dataLayer = window.dataLayer || [];
+          window.dataLayer.push({ event: 'catalog_copy_success', record_kind: 'skill', record_id: @json($skill->id) });
           message = 'Copied';
         } catch {
           message = 'Copy failed. Use Download .md to save the instructions.';

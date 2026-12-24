@@ -19,6 +19,7 @@
     <section class="space-y-2">
       <h2 class="font-serif text-2xl text-ink">Sessions and votes</h2>
       <p>We use session cookies to keep forms working and protect submissions. The site may record your IP address and browser information with your session. We use a value derived from your session to limit repeat votes and technical request information to limit abuse.</p>
+      <p>When you report whether a skill or prompt worked, we store the entry and version, selected tool, result, and a session-derived value to let you update your report. Anonymous totals for the current version may appear publicly. Task guide inputs stay in your browser; usage events contain entry IDs and actions, not your input text or copied prompt.</p>
     </section>
 
     <section class="space-y-2">

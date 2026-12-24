@@ -10,6 +10,8 @@ async function copyPrompt() {
         const licenseNotice = document.getElementById('prompt-license-notice');
         const text = target.innerText + (licenseNotice ? '\n\n' + licenseNotice.innerText : '');
         await navigator.clipboard.writeText(text);
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({ event: 'catalog_copy_success', record_kind: 'prompt', record_id: target.dataset.recordId });
         message = 'Copied';
     } catch {
         message = 'Copy failed. Select the prompt text and copy it manually.';

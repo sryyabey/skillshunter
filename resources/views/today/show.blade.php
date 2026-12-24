@@ -45,6 +45,9 @@
   @endif
   <p class="text-lg text-muted leading-relaxed mb-8">{{ $review->summary }}</p>
   <p class="text-sm border-y border-borderline py-4 mb-8">Tested with {{ $review->model }} · <a class="text-emeraldTrust underline" href="{{ $review->skill ? route('detail', $review->skill->slug) : route('prompts.show', $review->prompt->slug) }}">View the original {{ $review->kind }}</a></p>
+  @if (! $review->matchesSource($review->skill ?? $review->prompt))
+    <p class="mb-8 rounded-xl border border-amber-200 bg-amberNote p-4 text-sm">Earlier version tested. The current catalog source differs from the version used in this trial.</p>
+  @endif
   @include('layouts.partials.share', ['shareUrl' => route('today.show', $review), 'shareTitle' => $review->title])
   <div class="leading-8 whitespace-pre-wrap break-words">{{ $review->article }}</div>
   <section class="mt-12 border-t border-borderline pt-8">

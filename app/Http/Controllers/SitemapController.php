@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Prompt;
 use App\Models\Skill;
+use App\Models\TaskGuide;
 use App\Models\TodayReview;
 use Illuminate\Http\Response;
 use XMLWriter;
@@ -37,6 +38,13 @@ class SitemapController extends Controller
         foreach (TodayReview::visible()->select('id')->lazyById() as $review) {
             $xml->startElement('url');
             $xml->writeElement('loc', $origin.route('today.show', $review, absolute: false));
+            $xml->endElement();
+        }
+
+        foreach (TaskGuide::published()->select(['id', 'slug', 'updated_at'])->lazyById() as $guide) {
+            $xml->startElement('url');
+            $xml->writeElement('loc', $origin.route('tasks.show', $guide->slug, absolute: false));
+            $xml->writeElement('lastmod', $guide->updated_at->toAtomString());
             $xml->endElement();
         }
 

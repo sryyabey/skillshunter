@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CatalogOutcome;
 use App\Models\Category;
 use App\Models\Review;
 use App\Models\RiskAiResult;
 use App\Models\Skill;
 use App\Models\SkillSuggestion;
+use App\Models\TodayReview;
 use App\Support\GitHubSuggestionSource;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -156,6 +158,10 @@ class SkillCatalogController extends Controller
         $normalizedSource = str_replace("\r\n", "\n", $source);
         $sampleInput = $this->sourceExcerpt($normalizedSource, $skill->sample_input);
         $sampleOutput = $sampleInput !== null ? $this->sourceExcerpt($normalizedSource, $skill->sample_output) : null;
+        $decisionSetup = filled($skill->source_url) ? $this->sourceExcerpt($normalizedSource, $skill->setup_tip) : $skill->setup_tip;
+        $decisionLimitations = collect($skill->limitations ?? [])->filter(
+            fn (string $limitation): bool => blank($skill->source_url) || $this->sourceExcerpt($normalizedSource, $limitation) !== null,
+        )->all();
         $formattedSource = null;
         if (filled($skill->source_url) && mb_strlen($source) >= 3000) {
             $body = preg_replace('/\A(?:\x{FEFF})?---[ \t]*\R.*?\R---[ \t]*(?:\R|\z)/su', '', $source);
@@ -181,6 +187,8 @@ class SkillCatalogController extends Controller
 
         return view('detail', [
             'skill' => $skill,
+            'trials' => TodayReview::forRecord($skill)->limit(3)->get(),
+            'outcomeSummary' => CatalogOutcome::summaryFor($skill),
             'riskReport' => RiskAiResult::query()
                 ->join('risk_ai_runs', 'risk_ai_runs.id', '=', 'risk_ai_results.risk_ai_run_id')
                 ->where(fn (Builder $query) => $query
@@ -195,12 +203,15 @@ class SkillCatalogController extends Controller
             'visitorRating' => $visitorRating,
             'sampleInput' => $sampleInput,
             'sampleOutput' => $sampleOutput,
+            'decisionSetup' => $decisionSetup,
+            'decisionLimitations' => $decisionLimitations,
             'formattedSource' => $formattedSource,
             'reviews' => $skill->approvedReviews()->withCount('votes')
                 ->when(in_array($verdict, Review::VERDICTS, true), fn (Builder $query) => $query->where('verdict', $verdict))
                 ->latest()->orderByDesc('id')->paginate(12)->withQueryString()->fragment('reviews'),
             'related' => Skill::published()->where('category_id', $skill->category_id)
-                ->whereKeyNot($skill->id)->withCount('approvedReviews')->latest()->limit(4)->get(),
+                ->whereKeyNot($skill->id)->catalogSearch($skill->title, allowPartial: true)
+                ->withCount('approvedReviews')->latest()->limit(4)->get(),
         ]);
     }
 

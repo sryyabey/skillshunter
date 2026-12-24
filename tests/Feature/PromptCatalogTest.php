@@ -34,7 +34,7 @@ class PromptCatalogTest extends TestCase
         $this->get(route('prompts.show', $prompt->slug))->assertOk()->assertSee($prompt->template)
             ->assertSee('Copy prompt')->assertSee($prompt->source->name);
         $this->get(route('prompts.show', $draft->slug))->assertNotFound();
-        $this->get('/')->assertOk()->assertSee('Explore prompts')->assertSee(route('prompts.index'));
+        $this->get('/')->assertOk()->assertSeeText('Explore prompts')->assertSee(route('prompts.index'));
     }
 
     public function test_search_and_category_filters_combine_and_paginate(): void

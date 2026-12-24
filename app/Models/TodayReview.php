@@ -36,6 +36,18 @@ class TodayReview extends Model
             : [$record->title, $record->template, $record->variables, $record->revision], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
     }
 
+    public function matchesSource(Skill|Prompt $record): bool
+    {
+        return hash_equals($this->source_fingerprint, self::fingerprint($record));
+    }
+
+    public static function forRecord(Skill|Prompt $record): Builder
+    {
+        return self::query()->visible()->where('kind', $record instanceof Skill ? 'skill' : 'prompt')
+            ->where($record instanceof Skill ? 'skill_id' : 'prompt_id', $record->id)
+            ->orderByDesc('review_date')->orderByDesc('id');
+    }
+
     #[Scope]
     protected function visible(Builder $query): void
     {

@@ -86,6 +86,10 @@
 
   @include('catalog.compare-tray')
   <script type="module" src="{{ asset('js/skill-comparison.js') }}"></script>
+  <script type="module" src="{{ asset('js/catalog-usage.js') }}"></script>
+  @if ($outcomeReceipt = session('catalogOutcome'))
+    <span id="catalog-outcome-receipt" hidden data-kind="{{ $outcomeReceipt['kind'] }}" data-record-id="{{ $outcomeReceipt['record_id'] }}" data-tool="{{ $outcomeReceipt['tool'] }}" data-outcome="{{ $outcomeReceipt['outcome'] }}"></span>
+  @endif
   @stack('scripts')
 </body>
 </html>

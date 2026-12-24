@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CatalogOutcome;
 use App\Models\Prompt;
+use App\Models\TodayReview;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -75,7 +77,7 @@ class PromptCatalogController extends Controller
     {
         $prompt = Prompt::published()->with('source')->where('slug', $slug)->firstOrFail();
 
-        return view('prompts.show', ['prompt' => $prompt, 'renderedPrompt' => $prompt->template, 'values' => [], 'seo' => $this->detailSeo($prompt)]);
+        return view('prompts.show', $this->usageData($prompt) + ['prompt' => $prompt, 'renderedPrompt' => $prompt->template, 'values' => [], 'seo' => $this->detailSeo($prompt)]);
     }
 
     public function preview(Request $request, string $slug): Response
@@ -95,7 +97,7 @@ class PromptCatalogController extends Controller
             $replacements['{{'.$variable['name'].'}}'] = $value;
         }
 
-        return response()->view('prompts.show', [
+        return response()->view('prompts.show', $this->usageData($prompt) + [
             'prompt' => $prompt, 'renderedPrompt' => strtr($prompt->template, $replacements),
             'values' => $values, 'seo' => $this->detailSeo($prompt, preview: true),
         ])->header('X-Robots-Tag', 'noindex, nofollow')->header('Cache-Control', 'private, no-store');
@@ -104,6 +106,14 @@ class PromptCatalogController extends Controller
     private function publicUrl(string $route, array $parameters = []): string
     {
         return rtrim(config('app.url'), '/').route($route, $parameters, absolute: false);
+    }
+
+    private function usageData(Prompt $prompt): array
+    {
+        return [
+            'trials' => TodayReview::forRecord($prompt)->limit(3)->get(),
+            'outcomeSummary' => CatalogOutcome::summaryFor($prompt),
+        ];
     }
 
     private function detailSeo(Prompt $prompt, bool $preview = false): array

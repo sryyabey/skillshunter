@@ -1,14 +1,20 @@
 <?php
 
+use App\Http\Controllers\CatalogOutcomeController;
 use App\Http\Controllers\LlmsController;
 use App\Http\Controllers\PromptCatalogController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\SkillCatalogController;
 use App\Http\Controllers\SkillMarkdownController;
+use App\Http\Controllers\TaskGuideController;
 use App\Http\Controllers\TodayController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [SkillCatalogController::class, 'index'])->name('welcome');
+Route::get('/tasks', [TaskGuideController::class, 'index'])->name('tasks.index');
+Route::get('/tasks/{slug}', [TaskGuideController::class, 'show'])->name('tasks.show');
+Route::post('/outcomes/{kind}/{slug}', [CatalogOutcomeController::class, 'store'])
+    ->whereIn('kind', ['skill', 'prompt'])->middleware('throttle:10,1')->name('outcomes.store');
 Route::get('/prompts', [PromptCatalogController::class, 'index'])->name('prompts.index');
 Route::get('/prompts/{slug}', [PromptCatalogController::class, 'show'])->name('prompts.show');
 Route::post('/prompts/{slug}/preview', [PromptCatalogController::class, 'preview'])

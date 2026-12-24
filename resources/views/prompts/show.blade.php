@@ -51,7 +51,7 @@
             <span id="copy-status" role="status" class="text-xs text-muted"></span>
           </div>
         </div>
-        <pre id="prompt-text" class="scroll-mt-32 bg-[#181817] text-[#EAE7DF] p-5 sm:p-7 font-mono text-sm leading-relaxed whitespace-pre-wrap break-words">{{ $renderedPrompt }}</pre>
+        <pre id="prompt-text" data-record-id="{{ $prompt->id }}" class="scroll-mt-32 bg-[#181817] text-[#EAE7DF] p-5 sm:p-7 font-mono text-sm leading-relaxed whitespace-pre-wrap break-words">{{ $renderedPrompt }}</pre>
       </section>
       @if ($prompt->source->license === 'MIT' && filled($prompt->source->license_notes))
         <section aria-labelledby="license-heading" class="rounded-2xl border border-borderline bg-white p-6">
@@ -60,6 +60,8 @@
           <pre id="prompt-license-notice" class="whitespace-pre-wrap break-words text-xs text-muted leading-relaxed">{{ $prompt->source->license_notes }}</pre>
         </section>
       @endif
+      @include('catalog.trials', ['record' => $prompt])
+      @include('catalog.outcome-form', ['record' => $prompt])
       @foreach (['sample_input' => 'Example input', 'sample_output' => 'Example output'] as $field => $label)
         @if (filled($prompt->{$field}))
           <section class="rounded-2xl border border-borderline bg-white p-6">
