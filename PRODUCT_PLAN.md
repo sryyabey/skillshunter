@@ -76,5 +76,30 @@ seçenekleri ve tek görev pilotu. Kataloğun tamamı için deneme yapma zorunlu
 - Blade derleme, JavaScript sözdizimi, Pint ve diff boşluk kontrolleri başarılı.
 - Mevcut iki eski test beklentisi düzeltildi: HTML içindeki prompt bağlantısı metni
   metin olarak kontrol ediliyor; sitemap beklentisi mevcut Today sayfasını da içeriyor.
-- Canlı ortam veya gerçek model çalıştırması yapılmadı; pilot içerik seçimi ve gerçek
-  karşılaştırma sonuçları bu kod doğrulamalarından ayrı tutuluyor.
+- İlk uygulama aşamasında canlı ortam veya gerçek model çalıştırması yapılmamıştı.
+  Sonraki pilot çalışması aşağıda ayrıca kaydedildi.
+
+## Meeting Notes gerçek pilot denemesi — 24 Aralık 2026
+
+- Başlangıç promptu, Default Meeting Summary, Claude Office Meeting Notes ve AIPOCH
+  Meeting Minutes Generator aynı örnek notlarla ayrı geçici ChatGPT web sohbetlerinde denendi.
+- Arayüz her denemede Hızlı modunu gösterdi; tam model sürümü görünmüyordu. Hesap
+  kişiselleştirmesi açıktı. Her seçenek için bir deneme yapıldı; kontrollü başarı oranı,
+  gecikme, kurulum veya entegrasyon testi olduğu iddia edilmiyor.
+- Promptta yalnız `${language}` → English değiştirildi ve boş transkript alanı dolduruldu.
+- Skill'lerde tam kayıtlı SKILL.md metni kullanıldı; araç kullanmayan, dosya üretmeyen
+  metin denemesi istendi. Eksik zorunlu alanlar uydurulmadan sorulmalıydı.
+- Başlangıç promptu ve kısa katalog promptu temel bilgileri korudu. Office skill'i
+  daha ayrıntılı yapı üretti; bu denemede belirsiz alanları atamadı. Kaynaktaki
+  varsayılan düzenleyiciye atama kuralı genel kullanım için hâlâ bir sınırlama.
+- AIPOCH skill'i eksik meeting_type ve araçsız ortamda sağlanamayan hazırlık zamanını
+  istedi ve durdu. Bu koşulda tutanak kalitesi test edilmiş sayılmıyor.
+- Gözlenen yanıtlar, yöntemler, yönerge ve girdi SHA-256 değerleri sürümlenebilir veri
+  dosyasında: database/seeders/data/meeting-notes-trial.json.
+- Canlı panelde başlangıç çıktısı, yöntem, model etiketi ve tarih taslak rehbere kaydedildi.
+- Rehber başına karşılaştırma kayıtları günlük TodayAI kotasından bağımsız tutulur;
+  yönergeler veya örnek girdi değiştiğinde eski sonuç açıkça tarihsel olarak işaretlenir.
+- Sunucuya bu kod alındıktan sonra tüm seçkiyi ve sonuçları ekleyip yayımlama komutu:
+  `php artisan task-guides:import-meeting-notes --publish`
+- Yeni migration gerekmiyor. Komut farklı editör seçkisini, farklı başlangıç kanıtını,
+  değişmiş girdiyi veya değişmiş kaynak yönergelerini ezmez; böyle bir durumda durur.

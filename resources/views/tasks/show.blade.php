@@ -34,7 +34,7 @@
   <section class="space-y-4"><h2 class="font-serif text-2xl">How to judge the result</h2><ul class="list-disc pl-5 space-y-2 text-sm text-muted">@foreach ($guide->checklist as $check)<li>{{ $check }}</li>@endforeach</ul></section>
   <section class="space-y-5">
     <h2 class="font-serif text-3xl">Choose a workflow</h2>
-    <p class="text-sm text-muted">These are editorial choices for different needs. A recorded result appears only when a published trial uses the example input above and matches the current catalog version.</p>
+    <p class="text-sm text-muted">These are editorial choices for different needs. Trial records identify the shared example and tested instructions. A version warning appears when either has changed.</p>
     @forelse ($choices as $choice)
       @php($record = $choice['record'])
       <article class="rounded-2xl border border-borderline bg-white p-6 space-y-4">
@@ -48,7 +48,27 @@
         </dl>
         <h4 class="font-semibold text-sm">Get started in {{ $choice['tool'] }}</h4>
         <ol class="list-decimal pl-5 space-y-2 text-sm">@foreach (preg_split('/\R/u', trim($choice['steps']), -1, PREG_SPLIT_NO_EMPTY) as $step)<li>{{ $step }}</li>@endforeach</ol>
-        @if ($choice['trial'])
+        @if ($choice['recorded_trial'])
+          @php($recorded = $choice['recorded_trial'])
+          <section class="rounded-xl border border-borderline bg-paper p-4 space-y-3">
+            <h4 class="font-semibold text-sm">Recorded text-only trial</h4>
+            <p class="text-xs text-muted">{{ $recorded['model'] }} · {{ $recorded['tested_at'] }}</p>
+            @if (! $choice['recorded_trial_current'])
+              <p class="text-sm font-medium text-amber-900">Historical result: the instructions or shared example have changed since this trial.</p>
+            @else
+              <p class="text-xs text-emeraldTrust">Matches the current instructions and shared example.</p>
+            @endif
+            <p class="text-sm font-semibold">{{ $recorded['outcome'] === 'needs_input' ? 'Needs more input under the trial conditions' : 'Produced a response under the trial conditions' }}</p>
+            <p class="text-sm">{{ $recorded['summary'] }}</p>
+            <details><summary class="cursor-pointer text-sm font-medium">Observed response and method</summary>
+              <pre class="whitespace-pre-wrap break-words mt-4 text-sm">{{ $recorded['output'] }}</pre>
+              <h5 class="font-semibold text-sm mt-4">Method and limitations</h5>
+              <p class="whitespace-pre-wrap text-sm mt-2">{{ $recorded['method'] }}</p>
+              <p class="text-xs text-muted mt-3 break-all">Tested instructions SHA-256: {{ $recorded['source_sha256'] }}</p>
+            </details>
+            <p class="text-xs text-muted">This checks instruction behavior in a chat. It does not verify installation or tool integrations.</p>
+          </section>
+        @elseif ($choice['trial'])
           <div class="rounded-xl bg-paper p-4 space-y-3"><h4 class="font-semibold text-sm">Observed result with the shared example</h4><p class="text-xs text-muted">{{ $choice['trial']->model }} · {{ $choice['trial']->review_date->format('M j, Y') }}</p><p class="text-sm">{{ $choice['trial']->summary }}</p><details><summary class="cursor-pointer text-sm">Observed output</summary><pre class="whitespace-pre-wrap break-words mt-3 text-sm">{{ $choice['trial']->test_output }}</pre></details><a class="text-sm text-emeraldTrust underline" href="{{ route('today.show', $choice['trial']) }}">Read method and full trial</a></div>
         @else
           <p class="text-sm text-muted">No comparable published trial for the current version yet. This is a source-based recommendation, not a tested winner.</p>
