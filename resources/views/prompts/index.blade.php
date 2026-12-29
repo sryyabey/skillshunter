@@ -30,9 +30,9 @@
   </search>
 
   <nav aria-label="Prompt categories" class="flex flex-wrap gap-2 mt-5 mb-10">
-    <a href="{{ route('prompts.index', array_filter(['q' => $search])) }}" @if ($category === '') aria-current="page" @endif class="inline-flex min-h-11 items-center rounded-full border border-borderline px-4 text-sm {{ $category === '' ? 'bg-ink text-paper' : 'bg-white hover:border-emeraldTrust' }}">All prompts <span class="ml-2 font-mono text-xs">{{ $categoryCounts->sum() }}</span></a>
+    <a href="{{ route('prompts.index', array_filter(['q' => $search], fn ($value) => $value !== '')) }}" @if ($category === '') aria-current="page" @endif class="inline-flex min-h-11 items-center rounded-full border border-borderline px-4 text-sm {{ $category === '' ? 'bg-ink text-paper' : 'bg-white hover:border-emeraldTrust' }}">All prompts <span class="ml-2 font-mono text-xs">{{ $categoryCounts->sum() }}</span></a>
     @foreach ($categories as $key => $label)
-      <a href="{{ route('prompts.index', array_filter(['q' => $search, 'category' => $key])) }}" @if ($category === $key) aria-current="page" @endif class="inline-flex min-h-11 items-center rounded-full border border-borderline px-4 text-sm {{ $category === $key ? 'bg-emeraldTrust text-white' : 'bg-white hover:border-emeraldTrust' }}">{{ $label }} <span class="ml-2 font-mono text-xs">{{ $categoryCounts[$key] ?? 0 }}</span></a>
+      <a href="{{ route('prompts.index', array_filter(['q' => $search, 'category' => $key], fn ($value) => $value !== '')) }}" @if ($category === $key) aria-current="page" @endif class="inline-flex min-h-11 items-center rounded-full border border-borderline px-4 text-sm {{ $category === $key ? 'bg-emeraldTrust text-white' : 'bg-white hover:border-emeraldTrust' }}">{{ $label }} <span class="ml-2 font-mono text-xs">{{ $categoryCounts[$key] ?? 0 }}</span></a>
     @endforeach
   </nav>
 

@@ -39,6 +39,38 @@ class SkillCatalogTest extends TestCase
             ->assertSee('<meta name="robots" content="noindex, follow">', false);
     }
 
+    public function test_catalog_fragment_is_not_indexable_and_pagination_keeps_only_search_filters(): void
+    {
+        Skill::factory()->published()->count(13)->create(['title' => 'Zero 0 skill']);
+
+        $this->get('/?q=0&utm_source=example&_catalog_results=1')->assertOk()
+            ->assertHeader('X-Robots-Tag', 'noindex, follow')
+            ->assertSee('q=0&amp;page=2', false)
+            ->assertDontSee('utm_source')->assertDontSee('_catalog_results');
+        $this->get('/?q=0&utm_source=example')->assertOk()
+            ->assertSee('q=0&amp;page=2', false)->assertDontSee('utm_source');
+    }
+
+    public function test_catalog_rejects_malformed_filter_parameters(): void
+    {
+        $this->getJson('/?q[]=invalid')->assertUnprocessable()->assertJsonValidationErrors('q');
+        $this->getJson('/?category[]=invalid')->assertUnprocessable()->assertJsonValidationErrors('category');
+        $this->getJson('/?page=-1')->assertUnprocessable()->assertJsonValidationErrors('page');
+    }
+
+    public function test_skill_detail_breadcrumb_schema_uses_public_canonical_urls(): void
+    {
+        $skill = Skill::factory()->published()->create(['title' => 'Skill </script><script>alert(1)</script>']);
+        $response = $this->get(route('detail', $skill->slug, false).'?utm_source=test')->assertOk();
+        preg_match('~<script type="application/ld\+json">(.*?)</script>~s', $response->getContent(), $matches);
+        $schema = json_decode($matches[1], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame('BreadcrumbList', $schema['@type']);
+        $this->assertSame($skill->title, $schema['itemListElement'][2]['name']);
+        $this->assertSame(route('detail', $skill->slug), $schema['itemListElement'][2]['item']);
+        $this->assertSame(route('welcome', ['category' => $skill->category->slug]), $schema['itemListElement'][1]['item']);
+        $this->assertStringNotContainsString('</script><script>', $matches[1]);
+    }
+
     public function test_catalog_seeds_repeatedly_and_lists_published_skills_by_category_and_query(): void
     {
         $this->seed(SkillCatalogSeeder::class);
@@ -461,19 +493,21 @@ class SkillCatalogTest extends TestCase
     {
         config(['app.url' => 'https://skillshunter.net']);
         $published = Skill::factory()->published()->create(['slug' => 'public-skill']);
-        Skill::factory()->create(['slug' => 'draft-skill']);
+        $draft = Skill::factory()->create(['slug' => 'draft-skill']);
 
         $response = $this->get('/sitemap.xml')->assertOk()
             ->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
         $xml = simplexml_load_string($response->getContent());
 
         $this->assertSame('http://www.sitemaps.org/schemas/sitemap/0.9', $xml->getNamespaces()['']);
-        $this->assertCount(5, $xml->url);
+        $this->assertCount(6, $xml->url);
         $this->assertSame('https://skillshunter.net/', (string) $xml->url[0]->loc);
         $this->assertSame('https://skillshunter.net/how-we-list-skills', (string) $xml->url[1]->loc);
         $this->assertSame('https://skillshunter.net/prompts', (string) $xml->url[2]->loc);
         $this->assertSame('https://skillshunter.net/today', (string) $xml->url[3]->loc);
-        $this->assertSame('https://skillshunter.net/skills/public-skill', (string) $xml->url[4]->loc);
-        $this->assertSame($published->updated_at->toAtomString(), (string) $xml->url[4]->lastmod);
+        $this->assertSame('https://skillshunter.net/?category='.$published->category->slug, (string) $xml->url[4]->loc);
+        $this->assertSame('https://skillshunter.net/skills/public-skill', (string) $xml->url[5]->loc);
+        $this->assertSame($published->updated_at->toAtomString(), (string) $xml->url[5]->lastmod);
+        $response->assertDontSee('category='.$draft->category->slug)->assertDontSee('/skills/draft-skill');
     }
 }

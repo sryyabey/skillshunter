@@ -9,6 +9,18 @@
   $canonicalUrl = route('detail', $skill->slug);
   $editorNote = trim($skill->editor_note ?? '');
   $showEditorNote = $editorNote !== '' && $editorNote !== trim($skill->summary);
+  $breadcrumbs = [
+    ['name' => 'Home', 'url' => route('welcome')],
+    ['name' => $skill->category->name, 'url' => route('welcome', ['category' => $skill->category->slug])],
+    ['name' => $skill->title, 'url' => $canonicalUrl],
+  ];
+  $schema = [
+    '@context' => 'https://schema.org',
+    '@type' => 'BreadcrumbList',
+    'itemListElement' => array_map(fn ($item, $index) => [
+      '@type' => 'ListItem', 'position' => $index + 1, 'name' => $item['name'], 'item' => $item['url'],
+    ], $breadcrumbs, array_keys($breadcrumbs)),
+  ];
 @endphp
 
 @section('title')
@@ -30,6 +42,7 @@
   <meta name="twitter:title" content="{{ $pageTitle }}">
   <meta name="twitter:description" content="{{ $pageDescription }}">
   <meta name="twitter:image" content="{{ asset('images/skills-share.png') }}">
+  <script type="application/ld+json">{!! json_encode($schema, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) !!}</script>
 @endpush
 
 @push('meta')

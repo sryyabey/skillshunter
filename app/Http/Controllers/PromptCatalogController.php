@@ -33,7 +33,10 @@ class PromptCatalogController extends Controller
             $query->where(fn (Builder $query) => $query->whereRaw("title LIKE ? ESCAPE '!'", [$term])->orWhereRaw("summary LIKE ? ESCAPE '!'", [$term]));
         }
 
-        $prompts = $query->latest('id')->paginate(12)->withQueryString();
+        $prompts = $query->latest('id')->paginate(12)->appends(array_filter(
+            ['q' => $search, 'category' => $category],
+            fn (string $value): bool => $value !== '',
+        ));
         $categoryName = Prompt::CATEGORIES[$category] ?? null;
         $name = $search !== '' ? 'Prompt search: '.$search : ($categoryName ? $categoryName.' AI Prompts' : 'AI Prompt Library');
         $page = $prompts->currentPage();

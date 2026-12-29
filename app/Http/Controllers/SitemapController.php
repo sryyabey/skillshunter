@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use App\Models\Prompt;
 use App\Models\Skill;
 use App\Models\TaskGuide;
@@ -34,6 +35,12 @@ class SitemapController extends Controller
         $xml->startElement('url');
         $xml->writeElement('loc', $origin.route('today.index', absolute: false));
         $xml->endElement();
+
+        foreach (Category::whereHas('skills', fn ($query) => $query->published())->orderBy('id')->get(['slug']) as $category) {
+            $xml->startElement('url');
+            $xml->writeElement('loc', $origin.route('welcome', ['category' => $category->slug], absolute: false));
+            $xml->endElement();
+        }
 
         foreach (TodayReview::visible()->select('id')->lazyById() as $review) {
             $xml->startElement('url');

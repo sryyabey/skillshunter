@@ -142,6 +142,18 @@ class PromptCatalogTest extends TestCase
         $this->get('/prompts')->assertOk()->assertSee('<meta name="robots" content="index, follow">', false);
     }
 
+    public function test_search_navigation_preserves_zero_and_omits_tracking_parameters(): void
+    {
+        for ($index = 0; $index < 13; $index++) {
+            $this->publish(['title' => 'Prompt 0 '.$index, 'category' => 'games']);
+        }
+
+        $this->get('/prompts?q=0&category=games&utm_source=example')->assertOk()
+            ->assertSee('q=0&amp;category=games&amp;page=2', false)
+            ->assertSee('q=0&amp;category=writing', false)
+            ->assertDontSee('utm_source');
+    }
+
     public function test_detail_schema_is_safe_and_personalized_previews_are_private(): void
     {
         config(['app.url' => 'https://skillshunter.net']);

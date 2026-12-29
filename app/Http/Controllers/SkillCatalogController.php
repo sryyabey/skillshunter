@@ -13,6 +13,7 @@ use App\Support\GitHubSuggestionSource;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Cache;
@@ -24,8 +25,13 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SkillCatalogController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|Response
     {
+        $request->validate([
+            'q' => ['nullable', 'string'],
+            'category' => ['nullable', 'string', 'max:255'],
+            'page' => ['sometimes', 'integer', 'min:1'],
+        ]);
         $search = trim($request->string('q')->limit(100, '')->toString());
         $category = $request->string('category')->toString();
 
@@ -40,7 +46,10 @@ class SkillCatalogController extends Controller
         $skills = $search === '' && $category === ''
             ? $this->browseCatalog($query)
             : $query->paginate(12);
-        $skills->appends($request->except('_catalog_results', 'page'));
+        $skills->appends(array_filter(
+            ['q' => $search, 'category' => $category],
+            fn (string $value): bool => $value !== '',
+        ));
 
         $relatedSkills = $search !== '' && $skills->total() === 0
             ? (clone $catalog)->catalogSearch($search, allowPartial: true)
@@ -61,7 +70,7 @@ class SkillCatalogController extends Controller
         ];
 
         if ($request->boolean('_catalog_results')) {
-            return view('catalog.results', $results);
+            return response()->view('catalog.results', $results)->header('X-Robots-Tag', 'noindex, follow');
         }
 
         return view('welcome', $results + [
