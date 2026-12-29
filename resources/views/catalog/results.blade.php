@@ -3,7 +3,7 @@
   $allCategoriesUrl = route('welcome', $search !== '' ? ['q' => $search] : []);
 @endphp
 
-<div class="space-y-3 border-b border-borderline pb-3">
+<div data-catalog-title="{{ $pageTitle }}" class="space-y-3 border-b border-borderline pb-3">
   <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
     <h2 tabindex="-1" class="min-w-0 break-words font-serif text-2xl font-medium text-ink">{{ $search !== '' ? 'Results for “'.$search.'”' : 'Skill Directory' }}</h2>
     <span id="resultCount" class="text-xs font-mono text-muted">{{ $skills->total() }} {{ $skills->total() === 1 ? 'SKILL' : 'SKILLS' }} FOUND</span>

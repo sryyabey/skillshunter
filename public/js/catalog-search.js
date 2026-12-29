@@ -31,7 +31,8 @@ async function loadResults(url, { push = true, syncForm = true, focusResults = f
         }
 
         const count = template.content.querySelector('#resultCount');
-        if (!count) {
+        const title = template.content.querySelector('[data-catalog-title]')?.dataset.catalogTitle;
+        if (!count || !title) {
             throw new Error('Catalog results were missing');
         }
 
@@ -40,6 +41,7 @@ async function loadResults(url, { push = true, syncForm = true, focusResults = f
         }
         displayedQuery = url.search;
         results.replaceChildren(template.content);
+        document.title = title;
 
         if (syncForm) {
             form.elements.q.value = url.searchParams.get('q') ?? '';

@@ -60,13 +60,25 @@ class SkillCatalogController extends Controller
             ? Skill::published()->orderByDesc('verified_at')->orderByDesc('id')->limit(5)->get(['title', 'slug'])
             : collect();
 
+        $categories = Category::orderBy('name')->get();
+        $categoryName = $categories->firstWhere('slug', $category)?->name;
+        $pageTitle = match (true) {
+            $search !== '' => 'Search AI skills: '.$search.' — SkillsHunter',
+            $categoryName !== null => $categoryName.' AI Skills — SkillsHunter',
+            default => 'skillshunter.net — Curated AI Skills & Community Reviews',
+        };
+        if ($skills->currentPage() > 1) {
+            $pageTitle .= ' — Page '.$skills->currentPage();
+        }
+
         $results = [
             'skills' => $skills,
             'relatedSkills' => $relatedSkills,
             'suggestedSkills' => $suggestedSkills,
-            'categories' => Category::orderBy('name')->get(),
+            'categories' => $categories,
             'search' => $search,
             'category' => $category,
+            'pageTitle' => $pageTitle,
         ];
 
         if ($request->boolean('_catalog_results')) {

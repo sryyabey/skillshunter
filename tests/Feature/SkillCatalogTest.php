@@ -39,6 +39,22 @@ class SkillCatalogTest extends TestCase
             ->assertSee('<meta name="robots" content="noindex, follow">', false);
     }
 
+    public function test_catalog_fragments_supply_the_same_title_as_full_pages(): void
+    {
+        $skill = Skill::factory()->published()->create();
+        $cases = [
+            [[], 'skillshunter.net — Curated AI Skills & Community Reviews'],
+            [['q' => 'code & review'], 'Search AI skills: code & review — SkillsHunter'],
+            [['category' => $skill->category->slug], $skill->category->name.' AI Skills — SkillsHunter'],
+            [['q' => 'code', 'page' => 2], 'Search AI skills: code — SkillsHunter — Page 2'],
+        ];
+        foreach ($cases as [$parameters, $title]) {
+            $this->get(route('welcome', $parameters))->assertOk()->assertSee('<title>'.e($title).'</title>', false);
+            $this->get(route('welcome', $parameters + ['_catalog_results' => 1]))->assertOk()
+                ->assertSee('data-catalog-title="'.e($title).'"', false);
+        }
+    }
+
     public function test_catalog_fragment_is_not_indexable_and_pagination_keeps_only_search_filters(): void
     {
         Skill::factory()->published()->count(13)->create(['title' => 'Zero 0 skill']);
