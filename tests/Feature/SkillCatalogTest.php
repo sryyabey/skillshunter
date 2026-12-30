@@ -515,6 +515,32 @@ class SkillCatalogTest extends TestCase
         $this->get(route('detail', $skill->slug))->assertOk();
     }
 
+    public function test_force_publish_skips_review_and_update_permission_but_preserves_rejection(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole(Role::create(['name' => 'panel_user']));
+        $user->givePermissionTo(Permission::create(['name' => 'ViewAny:Skill']));
+        $skill = Skill::factory()->create([
+            'source_markdown' => '# Insert instructions below',
+            'ai_review_rejected_at' => now(),
+            'ai_review_rejection_reason' => 'Security review required',
+        ]);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('manage'));
+        Livewire::test(ManageSkills::class)
+            ->assertTableActionVisible('forcePublish', $skill)
+            ->callTableAction('forcePublish', $skill)
+            ->assertNotified('Skill force published');
+
+        $skill->refresh();
+        $this->assertTrue($skill->is_published);
+        $this->assertSame('Security review required', $skill->ai_review_rejection_reason);
+        $this->assertNull($skill->verified_at);
+        $this->get(route('detail', $skill->slug))->assertOk();
+        $this->get('/sitemap.xml')->assertOk()->assertSee(route('detail', $skill->slug), false);
+    }
+
     public function test_sitemap_lists_the_canonical_home_and_only_published_skills(): void
     {
         config(['app.url' => 'https://skillshunter.net']);

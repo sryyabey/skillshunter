@@ -3,6 +3,7 @@
 namespace App\Filament\Manage\Resources\Skills;
 
 use App\Filament\Manage\Resources\Skills\Pages\ManageSkills;
+use App\Jobs\SubmitIndexNowUrls;
 use App\Models\Skill;
 use App\Support\CatalogReview;
 use BackedEnum;
@@ -34,6 +35,7 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use UnitEnum;
@@ -218,6 +220,40 @@ class SkillResource extends Resource
                         }
                     })
                     ->successNotificationTitle('Skill published'),
+                Action::make('forcePublish')
+                    ->label('Force publish')
+                    ->icon(Heroicon::OutlinedBolt)
+                    ->color('warning')
+                    ->authorize(true)
+                    ->visible(fn (Skill $record): bool => ! $record->is_published)
+                    ->action(function (Skill $record, Action $action): void {
+                        $updated = Skill::query()->whereKey($record->id)->where('is_published', false)
+                            ->update(['is_published' => true]);
+
+                        if (! $updated) {
+                            Notification::make()->warning()->title('Skill is already published or no longer exists')->send();
+                            $action->halt();
+                        }
+
+                        Log::notice('Skill force published from the management panel.', [
+                            'skill_id' => $record->id,
+                            'slug' => $record->slug,
+                            'user_id' => Filament::auth()->id(),
+                        ]);
+
+                        if (config('indexnow.enabled')) {
+                            try {
+                                $connection = config('indexnow.connection');
+                                if (! in_array(config('queue.connections.'.$connection.'.driver'), ['database', 'redis', 'sqs', 'beanstalkd'], true)) {
+                                    throw new \RuntimeException('IndexNow requires a persistent asynchronous queue connection.');
+                                }
+                                SubmitIndexNowUrls::dispatch([$record->slug])->onConnection($connection);
+                            } catch (\Throwable $exception) {
+                                report($exception);
+                            }
+                        }
+                    })
+                    ->successNotificationTitle('Skill force published'),
                 DeleteAction::make(),
             ])
             ->toolbarActions([
