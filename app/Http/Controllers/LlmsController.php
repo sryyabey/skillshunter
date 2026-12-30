@@ -60,7 +60,7 @@ Replace SKILL_SLUG in these templates with an exact slug returned by the catalog
 - [Skill Markdown template]({$markdown}): Readable catalog metadata followed by skill instructions, served as text/markdown.
 - [Instructions download template]({$download}): Raw instructions download, without the catalog description wrapper.
 
-Each result includes `url` (canonical HTML page), `json_url`, `markdown_url`, `download_url`, and `source_url` when available. For source-backed listings, `instructions` comes from the stored source Markdown; legacy listings use their stored instructions. Linked scripts and other repository files are not bundled into the instructions download.
+Each result includes `url` (canonical HTML page), `json_url`, `markdown_url`, `download_url`, and `source_url` when available. Skill details may also provide `license_package_url` for a ZIP containing the original instructions and verified license. For source-backed listings, `instructions` comes from the stored source Markdown; legacy listings use their stored instructions. Linked scripts and other repository files are not bundled into the instructions download.
 
 ## Source and evaluation
 

@@ -28,6 +28,7 @@ Route::get('/skills/{slug}.md', SkillMarkdownController::class)
 Route::get('/skills/{slug}', [SkillCatalogController::class, 'show'])->name('detail');
 
 Route::get('/skills/{slug}/download', [SkillCatalogController::class, 'download'])->name('skills.download');
+Route::get('/skills/{slug}/package', [SkillCatalogController::class, 'package'])->name('skills.package');
 
 Route::view('/how-we-list-skills', 'about.how-we-list-skills')->name('how-we-list-skills');
 

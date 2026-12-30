@@ -10,6 +10,7 @@ use App\Models\Skill;
 use App\Models\SkillSuggestion;
 use App\Models\TodayReview;
 use App\Support\GitHubSuggestionSource;
+use App\Support\SkillLicensePackage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use ZipArchive;
 
 class SkillCatalogController extends Controller
 {
@@ -255,6 +257,38 @@ class SkillCatalogController extends Controller
             },
             filled($skill->source_url) ? 'SKILL.md' : $skill->slug.'.md',
             ['Content-Type' => 'text/markdown; charset=UTF-8', 'X-Robots-Tag' => 'noindex'],
+        );
+    }
+
+    public function package(string $slug): StreamedResponse
+    {
+        $skill = Skill::published()->where('slug', $slug)->firstOrFail();
+        $licensePath = SkillLicensePackage::licensePath($skill);
+        abort_unless($licensePath !== null && class_exists(ZipArchive::class), 404);
+        $license = file_get_contents($licensePath);
+        abort_if($license === false, 500);
+
+        $path = tempnam(sys_get_temp_dir(), 'skill-license-');
+        abort_if($path === false, 500);
+        try {
+            $archive = new ZipArchive;
+            abort_unless($archive->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true, 500);
+            $created = $archive->addFromString('SKILL.md', $skill->source_markdown)
+                && $archive->addFromString('LICENSE.txt', $license);
+            $closed = $archive->close();
+            abort_unless($created && $closed, 500);
+            $bytes = file_get_contents($path);
+            abort_if($bytes === false, 500);
+        } finally {
+            @unlink($path);
+        }
+
+        return response()->streamDownload(
+            static function () use ($bytes): void {
+                echo $bytes;
+            },
+            $skill->slug.'-with-license.zip',
+            ['Content-Type' => 'application/zip', 'X-Robots-Tag' => 'noindex'],
         );
     }
 

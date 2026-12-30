@@ -115,6 +115,9 @@ SKILL #{{ $skill->id }} @if ($skill->version) • VERSION {{ $skill->version }} 
             License: {{ $skill->license }}
           </span>
           @endif
+          @if ($skill->slug === 'github-anbeime-skill-skills-expert-prompt-migrator-ea51ca137e19' && $skill->source_commit === '7d96c7f464535c90bd6efde99821a9d3446bf0cb')
+          <p class="text-xs text-muted">The repository and skill folder state different license terms. Check the <a href="https://github.com/anbeime/skill/blob/7d96c7f464535c90bd6efde99821a9d3446bf0cb/NOTICE" class="underline">repository notice</a> and <a href="https://github.com/anbeime/skill/blob/7d96c7f464535c90bd6efde99821a9d3446bf0cb/skills/expert-prompt-migrator/LICENSE" class="underline">skill license</a> before reuse.</p>
+          @endif
         </div>
 
         <h1 class="font-serif text-3xl sm:text-5xl font-medium tracking-tight text-ink leading-[1.14] mb-4">
@@ -239,7 +242,10 @@ SKILL #{{ $skill->id }} @if ($skill->version) • VERSION {{ $skill->version }} 
           </p>
           @if (filled($instructions))
             <div class="flex flex-wrap items-center gap-2">
-              <a href="{{ route('skills.download', $skill->slug) }}" data-catalog-action="catalog_download_requested" data-record-kind="skill" data-record-id="{{ $skill->id }}" class="px-3 py-2 text-xs font-medium border border-borderline bg-white rounded-lg">↓ Download .md</a>
+              @if (\App\Support\SkillLicensePackage::available($skill))
+              <a href="{{ route('skills.package', $skill->slug) }}" class="px-3 py-2 text-xs font-medium border border-borderline bg-white rounded-lg">↓ Download skill + license (.zip)</a>
+              @endif
+              <a href="{{ route('skills.download', $skill->slug) }}" data-catalog-action="catalog_download_requested" data-record-kind="skill" data-record-id="{{ $skill->id }}" class="px-3 py-2 text-xs font-medium border border-borderline bg-white rounded-lg">↓ Download .md only</a>
               <button type="button" id="copyInstructions" command="--copy" commandfor="skillPromptText" class="px-4 py-2 text-xs font-semibold bg-ink text-paper hover:bg-emeraldTrust rounded-lg">
                 Copy Instructions
               </button>

@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Skill;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
+use ZipArchive;
 
 class SkillMarkdownTest extends TestCase
 {
@@ -61,5 +63,62 @@ class SkillMarkdownTest extends TestCase
             ->assertSee('Legacy instructions.', false)->assertDontSee('### Compatibility', false);
         $this->get(route('skills.download', $skill->slug))->assertDownload($skill->slug.'.md')
             ->assertStreamedContent('Legacy instructions.');
+    }
+
+    public function test_license_package_contains_original_markdown_and_verified_license(): void
+    {
+        $instructions = "# Example\n\n    keep indentation\n";
+        $licenseHash = 'bc6b3af2f331cbc7fb0da1344efb2cbe5877a31498b4d70dbc7000f3405a1362';
+        $skill = Skill::factory()->published()->create([
+            'slug' => 'license-package-test',
+            'source_url' => 'https://example.com/SKILL.md',
+            'source_markdown' => $instructions,
+            'license' => 'https://example.com/LICENSE.txt',
+        ]);
+        config(['skill_license_packages.'.$skill->slug => [
+            'source_url' => $skill->source_url,
+            'source_sha256' => hash('sha256', $instructions),
+            'license_url' => $skill->license,
+            'license_sha256' => $licenseHash,
+        ]]);
+
+        $this->get(route('detail', $skill->slug))->assertOk()->assertSee(route('skills.package', $skill->slug), false);
+        $this->getJson(route('api.public.v1.skills.show', $skill->slug))->assertOk()
+            ->assertJsonPath('data.license_package_url', route('skills.package', $skill->slug));
+        $response = $this->get(route('skills.package', $skill->slug))->assertOk()
+            ->assertHeader('Content-Type', 'application/zip')->assertHeader('X-Robots-Tag', 'noindex')
+            ->assertDownload($skill->slug.'-with-license.zip');
+
+        $path = tempnam(sys_get_temp_dir(), 'test-skill-zip-');
+        try {
+            file_put_contents($path, $response->streamedContent());
+            $archive = new ZipArchive;
+            $this->assertTrue($archive->open($path));
+            $this->assertSame($instructions, $archive->getFromName('SKILL.md'));
+            $this->assertSame(file_get_contents(resource_path('skill-licenses/'.$licenseHash.'.txt')), $archive->getFromName('LICENSE.txt'));
+            $this->assertSame(2, $archive->numFiles);
+            $archive->close();
+        } finally {
+            unlink($path);
+        }
+
+        $this->get(route('skills.download', $skill->slug))->assertStreamedContent($instructions);
+        DB::table('skills')->where('id', $skill->id)->update(['source_markdown' => 'A different source']);
+        $this->get(route('skills.package', $skill->slug))->assertNotFound();
+        $this->get(route('detail', $skill->slug))->assertDontSee(route('skills.package', $skill->slug), false);
+        DB::table('skills')->where('id', $skill->id)->update([
+            'source_markdown' => $instructions,
+            'license' => 'https://example.com/different-license.txt',
+        ]);
+        $this->get(route('skills.package', $skill->slug))->assertNotFound();
+    }
+
+    public function test_license_package_is_unavailable_for_drafts_and_unreviewed_sources(): void
+    {
+        $draft = Skill::factory()->create();
+        $published = Skill::factory()->published()->create();
+
+        $this->get(route('skills.package', $draft->slug))->assertNotFound();
+        $this->get(route('skills.package', $published->slug))->assertNotFound();
     }
 }

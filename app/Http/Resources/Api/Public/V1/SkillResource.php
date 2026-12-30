@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Api\Public\V1;
 
+use App\Support\SkillLicensePackage;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -24,6 +25,7 @@ class SkillResource extends JsonResource
             'json_url' => route('api.public.v1.skills.show', $this->slug),
             'markdown_url' => route('skills.markdown', $this->slug),
             'download_url' => route('skills.download', $this->slug),
+            'license_package_url' => SkillLicensePackage::available($this->resource) ? route('skills.package', $this->slug) : null,
             'category' => $this->category ? [
                 'slug' => $this->category->slug,
                 'name' => $this->category->name,
