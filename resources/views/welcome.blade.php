@@ -110,6 +110,16 @@
         @endif
         <p id="catalog-search-status" role="status" class="sr-only"></p>
       </search>
+      @if ($categories->contains(fn ($item) => $item->published_skills_count > 0))
+        <nav aria-label="Browse skill categories" class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+          <span class="text-muted">Browse by category:</span>
+          @foreach ($categories as $option)
+            @if ($option->published_skills_count > 0)
+              <a href="{{ route('welcome', ['category' => $option->slug]) }}" class="text-emeraldTrust underline underline-offset-4">{{ $option->name }}</a>
+            @endif
+          @endforeach
+        </nav>
+      @endif
     </div>
   </section>
   <section aria-labelledby="prompt-library-heading" class="max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8">

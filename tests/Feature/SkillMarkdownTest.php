@@ -35,8 +35,10 @@ class SkillMarkdownTest extends TestCase
             ->assertSee('Requires local tools', false)->assertSee('"model":"Example"', false)
             ->assertSee($instructions, false)->assertDontSee('ai_review_details', false);
         $this->get(route('skills.download', $skill->slug))->assertOk()
+            ->assertHeader('X-Robots-Tag', 'noindex')
             ->assertDownload('SKILL.md')->assertStreamedContent($instructions);
         $this->get(route('detail', $skill->slug))->assertOk()
+            ->assertHeaderMissing('X-Robots-Tag')
             ->assertSee('rel="alternate" type="text/markdown"', false)
             ->assertSee(route('skills.markdown', $skill->slug), false)
             ->assertSee('rel="alternate" type="application/json"', false);

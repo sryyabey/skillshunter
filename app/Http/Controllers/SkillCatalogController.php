@@ -60,7 +60,7 @@ class SkillCatalogController extends Controller
             ? Skill::published()->orderByDesc('verified_at')->orderByDesc('id')->limit(5)->get(['title', 'slug'])
             : collect();
 
-        $categories = Category::orderBy('name')->get();
+        $categories = Category::withCount(['skills as published_skills_count' => fn (Builder $query) => $query->published()])->orderBy('name')->get();
         $categoryName = $categories->firstWhere('slug', $category)?->name;
         $pageTitle = match (true) {
             $search !== '' => 'Search AI skills: '.$search.' — SkillsHunter',
@@ -254,7 +254,7 @@ class SkillCatalogController extends Controller
                 echo $instructions;
             },
             filled($skill->source_url) ? 'SKILL.md' : $skill->slug.'.md',
-            ['Content-Type' => 'text/markdown; charset=UTF-8'],
+            ['Content-Type' => 'text/markdown; charset=UTF-8', 'X-Robots-Tag' => 'noindex'],
         );
     }
 

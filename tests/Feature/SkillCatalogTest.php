@@ -22,6 +22,16 @@ class SkillCatalogTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_catalog_links_only_to_categories_with_published_skills(): void
+    {
+        $published = Skill::factory()->published()->create();
+        $draft = Skill::factory()->create();
+
+        $this->get(route('welcome'))->assertOk()
+            ->assertSee('href="'.route('welcome', ['category' => $published->category->slug]).'"', false)
+            ->assertDontSee('href="'.route('welcome', ['category' => $draft->category->slug]).'"', false);
+    }
+
     public function test_catalog_metadata_distinguishes_categories_pages_and_searches(): void
     {
         $skill = Skill::factory()->published()->create();
