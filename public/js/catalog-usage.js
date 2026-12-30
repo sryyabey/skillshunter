@@ -1,6 +1,18 @@
 export function trackCatalogAction(event, details = {}) {
     window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({ event, ...details });
+    window.dataLayer.push({
+        event,
+        record_kind: null,
+        record_id: null,
+        task_id: null,
+        download_format: null,
+        tool: null,
+        outcome: null,
+        has_search_term: null,
+        has_category_filter: null,
+        result_count: null,
+        ...details,
+    });
 }
 
 document.addEventListener('click', async (event) => {

@@ -337,7 +337,8 @@ SKILL #{{ $skill->id }} @if ($skill->version) • VERSION {{ $skill->version }} 
 @endsection
 
 @push('scripts')
-  <script>
+  <script type="module">
+    import { trackCatalogAction } from {{ Js::from(asset('js/catalog-usage.js')) }};
     (() => {
       const button = document.getElementById('copyInstructions');
       if (!button) return;
@@ -350,8 +351,7 @@ SKILL #{{ $skill->id }} @if ($skill->version) • VERSION {{ $skill->version }} 
         let message;
         try {
           await navigator.clipboard.writeText(target.textContent);
-          window.dataLayer = window.dataLayer || [];
-          window.dataLayer.push({ event: 'catalog_copy_success', record_kind: 'skill', record_id: @json($skill->id) });
+          trackCatalogAction('catalog_copy_success', { record_kind: 'skill', record_id: @json($skill->id) });
           message = 'Copied';
         } catch {
           message = 'Copy failed. Use Download .md to save the instructions.';
