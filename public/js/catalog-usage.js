@@ -10,6 +10,7 @@ document.addEventListener('click', async (event) => {
             record_kind: link.dataset.recordKind,
             record_id: link.dataset.recordId,
             task_id: link.dataset.taskId || null,
+            download_format: link.dataset.downloadFormat || null,
         });
     }
     const button = event.target.closest('[data-copy-target]');
@@ -25,6 +26,14 @@ document.addEventListener('click', async (event) => {
         if (status) status.textContent = 'Copy failed. Select the text and copy it manually.';
     }
 });
+
+const detail = document.querySelector('[data-catalog-detail]');
+if (detail && !detail.dataset.preview) {
+    trackCatalogAction('catalog_detail_view', {
+        record_kind: detail.dataset.recordKind,
+        record_id: detail.dataset.recordId,
+    });
+}
 
 const receipt = document.getElementById('catalog-outcome-receipt');
 if (receipt) {

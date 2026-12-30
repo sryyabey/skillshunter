@@ -3,7 +3,7 @@
 @include('prompts.seo')
 
 @section('content')
-<div class="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+<div data-catalog-detail data-record-kind="prompt" data-record-id="{{ $prompt->id }}" @if (request()->routeIs('prompts.preview')) data-preview="1" @endif class="max-w-6xl mx-auto px-4 sm:px-6 py-10">
   <nav aria-label="Breadcrumb" class="mb-4 text-xs text-muted">
     <ol class="flex flex-wrap items-center gap-2">
       @foreach ($seo['breadcrumbs'] as $breadcrumb)
@@ -76,7 +76,7 @@
       @if ($prompt->compatible_tools)
         <div><h3 class="text-sm font-semibold mb-2">Listed tools</h3><p class="text-sm text-muted">{{ implode(', ', $prompt->compatible_tools) }}</p></div>
       @endif
-      <div><h3 class="text-sm font-semibold mb-2">Original source</h3><a href="{{ $prompt->source_url }}" rel="nofollow noopener noreferrer" class="inline-flex min-h-11 items-center text-sm text-emeraldTrust underline underline-offset-4 break-words">{{ $prompt->source->name }}</a><p class="text-xs text-muted">License: {{ $prompt->source->license }}</p></div>
+      <div><h3 class="text-sm font-semibold mb-2">Original source</h3><a href="{{ $prompt->source_url }}" data-catalog-action="catalog_source_open" data-record-kind="prompt" data-record-id="{{ $prompt->id }}" rel="nofollow noopener noreferrer" class="inline-flex min-h-11 items-center text-sm text-emeraldTrust underline underline-offset-4 break-words">{{ $prompt->source->name }}</a><p class="text-xs text-muted">License: {{ $prompt->source->license }}</p></div>
       <p class="text-xs text-muted border-t border-borderline pt-4 leading-relaxed">Reviewed and editor approved. Reviews are not a guarantee of accuracy or safety. Examples do not imply execution testing.</p>
     </aside>
   </div>

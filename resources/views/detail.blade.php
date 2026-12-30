@@ -89,7 +89,7 @@ SKILL #{{ $skill->id }} @if ($skill->version) • VERSION {{ $skill->version }} 
 @endsection
 
 @section('content')
-<section class="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-8 border-b border-borderline">
+<section data-catalog-detail data-record-kind="skill" data-record-id="{{ $skill->id }}" class="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-8 border-b border-borderline">
     <div class="flex items-center gap-2 text-xs text-muted mb-5">
       <a href="{{ route('welcome') }}" class="hover:text-ink">Home</a>
       <span>/</span>
@@ -228,7 +228,7 @@ SKILL #{{ $skill->id }} @if ($skill->version) • VERSION {{ $skill->version }} 
           @if ($hasSource && $sourceUrl)
             <div class="space-y-1 text-xs">
               <p class="font-semibold text-ink">Source URL</p>
-              <a href="{{ $sourceUrl }}" class="block [overflow-wrap:anywhere] text-emeraldTrust underline underline-offset-4">{{ $sourceUrl }}</a>
+              <a href="{{ $sourceUrl }}" data-catalog-action="catalog_source_open" data-record-kind="skill" data-record-id="{{ $skill->id }}" class="block [overflow-wrap:anywhere] text-emeraldTrust underline underline-offset-4">{{ $sourceUrl }}</a>
               @if ($skill->slug === 'github-vercel-labs-agent-skills-skills-react-best-practices-4d22a63f8b8e')
                 <a href="https://github.com/vercel-labs/agent-skills/blob/main/skills/react-best-practices/AGENTS.md" class="inline-block text-emeraldTrust underline underline-offset-4">Read the full rules and code examples</a>
               @elseif ($skill->slug === 'github-vercel-labs-agent-skills-skills-writing-guidelines-689f91e862ca' && str_contains($instructions ?? '', 'https://raw.githubusercontent.com/vercel-labs/writing-guidelines/main/command.md'))
@@ -243,9 +243,9 @@ SKILL #{{ $skill->id }} @if ($skill->version) • VERSION {{ $skill->version }} 
           @if (filled($instructions))
             <div class="flex flex-wrap items-center gap-2">
               @if (\App\Support\SkillLicensePackage::available($skill))
-              <a href="{{ route('skills.package', $skill->slug) }}" class="px-3 py-2 text-xs font-medium border border-borderline bg-white rounded-lg">↓ Download skill + license (.zip)</a>
+              <a href="{{ route('skills.package', $skill->slug) }}" data-catalog-action="catalog_download_requested" data-record-kind="skill" data-record-id="{{ $skill->id }}" data-download-format="zip" class="px-3 py-2 text-xs font-medium border border-borderline bg-white rounded-lg">↓ Download skill + license (.zip)</a>
               @endif
-              <a href="{{ route('skills.download', $skill->slug) }}" data-catalog-action="catalog_download_requested" data-record-kind="skill" data-record-id="{{ $skill->id }}" class="px-3 py-2 text-xs font-medium border border-borderline bg-white rounded-lg">↓ Download .md only</a>
+              <a href="{{ route('skills.download', $skill->slug) }}" data-catalog-action="catalog_download_requested" data-record-kind="skill" data-record-id="{{ $skill->id }}" data-download-format="markdown" class="px-3 py-2 text-xs font-medium border border-borderline bg-white rounded-lg">↓ Download .md only</a>
               <button type="button" id="copyInstructions" command="--copy" commandfor="skillPromptText" class="px-4 py-2 text-xs font-semibold bg-ink text-paper hover:bg-emeraldTrust rounded-lg">
                 Copy Instructions
               </button>

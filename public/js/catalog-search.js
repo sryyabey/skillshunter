@@ -1,4 +1,5 @@
 const form = document.querySelector('#catalog-search');
+import { trackCatalogAction } from './catalog-usage.js';
 const results = document.querySelector('#catalog-results');
 const status = document.querySelector('#catalog-search-status');
 let displayedQuery = window.location.search;
@@ -51,6 +52,13 @@ async function loadResults(url, { push = true, syncForm = true, focusResults = f
             results.querySelector('h2')?.focus({ preventScroll: true });
         }
         status.textContent = count.textContent.trim().toLowerCase();
+        if (push && (url.searchParams.has('q') || url.searchParams.has('category'))) {
+            trackCatalogAction('catalog_search_results', {
+                has_search_term: url.searchParams.has('q'),
+                has_category_filter: url.searchParams.has('category'),
+                result_count: Number.parseInt(count.textContent, 10) || 0,
+            });
+        }
     } catch {
         if (!request.signal.aborted) {
             status.classList.remove('sr-only');
