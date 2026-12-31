@@ -89,6 +89,7 @@ SKILL #{{ $skill->id }} @if ($skill->version) • VERSION {{ $skill->version }} 
 @endsection
 
 @section('content')
+<div class="max-w-6xl mx-auto px-4 sm:px-6 pt-4 text-right"><a href="{{ route('skill-removal.create', ['skill' => $skill->slug]) }}" class="text-sm text-muted underline hover:text-emeraldTrust">Request removal</a></div>
 <section data-catalog-detail data-record-kind="skill" data-record-id="{{ $skill->id }}" class="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-8 border-b border-borderline">
     <div class="flex items-center gap-2 text-xs text-muted mb-5">
       <a href="{{ route('welcome') }}" class="hover:text-ink">Home</a>

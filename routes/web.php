@@ -6,6 +6,7 @@ use App\Http\Controllers\PromptCatalogController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\SkillCatalogController;
 use App\Http\Controllers\SkillMarkdownController;
+use App\Http\Controllers\SkillRemovalRequestController;
 use App\Http\Controllers\TaskGuideController;
 use App\Http\Controllers\TodayController;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +32,9 @@ Route::get('/skills/{slug}/download', [SkillCatalogController::class, 'download'
 Route::get('/skills/{slug}/package', [SkillCatalogController::class, 'package'])->name('skills.package');
 
 Route::view('/how-we-list-skills', 'about.how-we-list-skills')->name('how-we-list-skills');
+
+Route::get('/skill-removal-request', [SkillRemovalRequestController::class, 'create'])->name('skill-removal.create');
+Route::post('/skill-removal-request', [SkillRemovalRequestController::class, 'store'])->middleware('throttle:5,1')->name('skill-removal.store');
 
 Route::view('/privacy', 'legal.privacy')->name('privacy');
 Route::view('/terms', 'legal.terms')->name('terms');

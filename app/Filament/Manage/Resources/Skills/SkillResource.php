@@ -5,6 +5,7 @@ namespace App\Filament\Manage\Resources\Skills;
 use App\Filament\Manage\Resources\Skills\Pages\ManageSkills;
 use App\Jobs\SubmitIndexNowUrls;
 use App\Models\Skill;
+use App\Models\SkillRemovalRequest;
 use App\Support\CatalogReview;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -89,6 +90,7 @@ class SkillResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('title')->searchable(['title', 'slug'])->sortable(),
+                TextColumn::make('removal_warning')->label('Removal request')->state(fn (Skill $record): ?string => SkillRemovalRequest::where('skill_id', $record->id)->where('status', 'approved')->exists() ? 'Removal approved' : null)->badge()->color('danger')->placeholder('—'),
                 TextColumn::make('category.name')->sortable(),
                 IconColumn::make('is_published')->boolean(),
                 IconColumn::make('ai_reviewed')->label('AI reviewed')->boolean()
