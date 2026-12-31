@@ -6,7 +6,9 @@ use App\Jobs\NotifySuggestionPublished;
 use App\Jobs\SubmitIndexNowUrls;
 use App\Models\Skill;
 use App\Models\SkillSuggestion;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Throwable;
 
@@ -25,6 +27,19 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        View::composer(['today.index', 'prompts.index'], function (\Illuminate\View\View $view): void {
+            if (Cache::has('skill-worker-status:controller')) {
+                $message = 'Checking a skill’s instructions and examples against its source.';
+            } elseif (Cache::has('skill-worker-status:finder')) {
+                $message = 'Discovering and cataloging skills from public repositories.';
+            } else {
+                $reviewed = Skill::query()->whereNotNull('ai_reviewed_at')->latest('ai_reviewed_at')->first(['ai_reviewed_at'])?->ai_reviewed_at;
+                $message = $reviewed
+                    ? 'Latest source review completed '.$reviewed->locale('en')->diffForHumans().'.'
+                    : 'Browse original skill instructions and follow the links to their sources.';
+            }
+            $view->with(['catalogStatusMessage' => $message, 'publishedCount' => Skill::published()->count()]);
+        });
         Skill::saved(function (Skill $skill): void {
             if ($skill->is_published && $skill->wasChanged('is_published')) {
                 SkillSuggestion::where('skill_id', $skill->id)->where('review_status', 'linked')

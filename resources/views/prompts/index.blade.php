@@ -2,8 +2,10 @@
 
 @include('prompts.seo')
 
+@include('layouts.partials.catalog-status')
+
 @section('content')
-<div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+<div class="max-w-6xl mx-auto px-4 sm:px-6 pt-16 pb-10 sm:pb-14">
   <section aria-labelledby="prompts-heading" class="max-w-3xl mb-8">
     <p class="text-xs font-mono text-emeraldTrust mb-4">THE PROMPT LIBRARY</p>
     <h1 id="prompts-heading" class="font-serif text-4xl sm:text-5xl tracking-tight mb-4">{{ $categories[$category] ?? 'AI Prompt Library' }}</h1>

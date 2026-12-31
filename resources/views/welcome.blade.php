@@ -35,25 +35,7 @@
   <meta name="msvalidate.01" content="1E0964A4D78B8E6E8C8CCDCA6D91EEF7" />
 @endpush
 
-@section('status-message')
-<span data-status-rotator>
-  <span data-status-item>{{ $catalogStatusMessage }}</span>
-  <span data-status-item hidden>Discover AI skills for your workflow.</span>
-  <span data-status-item hidden>Explore reusable prompts for everyday tasks.</span>
-  <span data-status-item hidden>Compare use cases and check requirements.</span>
-  <span data-status-item hidden>Open the original source before using a skill.</span>
-  <span data-status-item hidden>Share your experience with the community.</span>
-</span>
-<a href="https://www.reddit.com/r/SkillsHunter/" class="ml-2 font-semibold text-emeraldTrust underline underline-offset-2">Join us on Reddit</a>
-@endsection
-
-@push('scripts')
-  <script src="{{ asset('js/status-rotator.js') }}" defer></script>
-@endpush
-
-@section('status-meta')
-{{ $publishedCount }} PUBLISHED SKILLS
-@endsection
+@include('layouts.partials.catalog-status')
 
 @section('navigation')
         @if ($feed->isNotEmpty())
@@ -67,7 +49,7 @@
 
 @section('content')
 <div class="max-w-6xl mx-auto px-4 sm:px-6">@include('catalog.form-feedback')</div>
-  <section class="max-w-6xl mx-auto px-4 sm:px-6 pt-7 pb-6 sm:pt-12 sm:pb-10 border-b border-borderline">
+  <section class="max-w-6xl mx-auto px-4 sm:px-6 pt-16 pb-6 sm:pt-16 sm:pb-10 border-b border-borderline">
     <div class="max-w-3xl">
       <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-borderline bg-white text-xs font-medium text-emeraldTrust mb-4 sm:mb-5">
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>

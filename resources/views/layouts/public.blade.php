@@ -77,6 +77,37 @@
         @yield('header-actions')
       </div>
     </div>
+    @if (request()->routeIs('welcome', 'today.index', 'prompts.index'))
+      <style>
+        @keyframes solidarity-sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+        .solidarity-scarves { position: absolute; top: 100%; left: max(1rem, calc((100% - 72rem) / 2 + 1.5rem)); display: flex; gap: 3px; pointer-events: none; }
+        .solidarity-scarves svg { display: block; width: 43px; height: 46px; transform-origin: 50% 1px; animation: solidarity-sway 4s ease-in-out infinite; }
+        .solidarity-scarves svg + svg { animation-delay: -1s; }
+        @media (prefers-reduced-motion: reduce) { .solidarity-scarves svg { animation: none; } }
+      </style>
+      <div class="solidarity-scarves">
+        <svg role="img" aria-label="Palestinian keffiyeh" viewBox="0 0 48 52">
+          <defs>
+            <clipPath id="palestine-scarf-clip"><path d="M2 2 Q13 4 24 2 Q35 4 46 2 Q43 15 36 27 Q31 37 24 46 Q17 37 12 27 Q5 15 2 2Z"/></clipPath>
+            <pattern id="palestine-weave" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H8 M0 4H8 M0 0V8 M4 0V8" stroke="#292929" stroke-width="1.1" opacity=".8"/></pattern>
+            <linearGradient id="palestine-fold"><stop stop-color="#777" stop-opacity=".22"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".68" stop-color="#333" stop-opacity=".15"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient>
+          </defs>
+          <path d="M2 2 Q13 4 24 2 Q35 4 46 2 Q43 15 36 27 Q31 37 24 46 Q17 37 12 27 Q5 15 2 2Z" fill="#f4f0e7" stroke="#4b4944" stroke-width=".8"/>
+          <g clip-path="url(#palestine-scarf-clip)"><path d="M3 5H45V42H3Z" fill="url(#palestine-weave)"/><path d="M5 5 Q24 9 43 5 M7 10 Q24 14 41 10 M10 16 Q24 20 38 16 M13 22 Q24 26 35 22 M16 28 Q24 31 32 28 M19 34 Q24 36 29 34" fill="none" stroke="#f7f3eb" stroke-width="2"/><path d="M2 2H46V48H2Z" fill="url(#palestine-fold)"/></g>
+          <path d="M3 3 Q24 7 45 3 M5 6 Q24 10 43 6" fill="none" stroke="#242424" stroke-width="1.4"/>
+          <path d="M19 40l-1 3 M21 43l-1 3 M24 45v4 M27 43l1 3 M29 40l1 3" stroke="#46433e" stroke-width=".8" stroke-linecap="round"/>
+        </svg>
+        <svg role="img" aria-label="East Turkestan scarf" viewBox="0 0 48 52">
+          <defs><linearGradient id="east-turkestan-fold"><stop stop-color="#075e8b" stop-opacity=".3"/><stop offset=".3" stop-color="#fff" stop-opacity=".1"/><stop offset=".7" stop-color="#075e8b" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity=".08"/></linearGradient></defs>
+          <path d="M2 2 Q13 4 24 2 Q35 4 46 2 Q43 15 36 27 Q31 37 24 46 Q17 37 12 27 Q5 15 2 2Z" fill="#35a9e0" stroke="#187ca9" stroke-width=".8"/>
+          <path d="M22 13a7 7 0 1 0 0 13 5.5 5.5 0 1 1 0-13Z" fill="#fff"/>
+          <path d="M27 15l.9 2 2.2.2-1.6 1.5.4 2.2-1.9-1.1-1.9 1.1.4-2.2-1.6-1.5 2.2-.2Z" fill="#fff"/>
+          <path d="M2 2 Q13 4 24 2 Q35 4 46 2 Q43 15 36 27 Q31 37 24 46 Q17 37 12 27 Q5 15 2 2Z" fill="url(#east-turkestan-fold)"/>
+          <path d="M3 3 Q24 7 45 3 M5 6 Q24 10 43 6" fill="none" stroke="#e7f8ff" stroke-opacity=".65" stroke-width="1"/>
+          <path d="M19 40l-1 3 M21 43l-1 3 M24 45v4 M27 43l1 3 M29 40l1 3" stroke="#187ca9" stroke-width=".8" stroke-linecap="round"/>
+        </svg>
+      </div>
+    @endif
   </header>
   <main id="main-content" class="flex-1">
     @yield('content')
