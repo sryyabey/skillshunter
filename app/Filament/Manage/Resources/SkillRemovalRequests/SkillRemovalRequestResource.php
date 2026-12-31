@@ -12,6 +12,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\DB;
 use UnitEnum;
@@ -51,6 +52,12 @@ class SkillRemovalRequestResource extends Resource
             TextColumn::make('created_at')->dateTime()->sortable(),
             TextColumn::make('reviewed_at')->dateTime()->placeholder('—'),
             TextColumn::make('reviewed_by')->label('Reviewer ID')->placeholder('—'),
+        ])->filters([
+            SelectFilter::make('status')->options([
+                'pending' => 'Pending',
+                'approved' => 'Approved',
+                'rejected' => 'Rejected',
+            ]),
         ])->recordActions([
             Action::make('approve')->label('Approve and unpublish')->color('danger')->requiresConfirmation()
                 ->modalDescription('Verify the requester’s relationship to the source before approving. This unpublishes the skill but does not prevent it from being published again.')

@@ -3,10 +3,12 @@
 namespace App\Filament\Manage\Widgets;
 
 use App\Filament\Manage\Resources\Reviews\ReviewResource;
+use App\Filament\Manage\Resources\SkillRemovalRequests\SkillRemovalRequestResource;
 use App\Filament\Manage\Resources\Skills\SkillResource;
 use App\Filament\Manage\Resources\SkillSuggestions\SkillSuggestionResource;
 use App\Models\Review;
 use App\Models\Skill;
+use App\Models\SkillRemovalRequest;
 use App\Models\SkillSuggestion;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
@@ -24,7 +26,7 @@ class CatalogOverview extends StatsOverviewWidget
 
     public static function canView(): bool
     {
-        return SkillResource::canViewAny() || ReviewResource::canViewAny() || SkillSuggestionResource::canViewAny();
+        return SkillResource::canViewAny() || ReviewResource::canViewAny() || SkillSuggestionResource::canViewAny() || SkillRemovalRequestResource::canViewAny();
     }
 
     protected function getStats(): array
@@ -52,6 +54,15 @@ class CatalogOverview extends StatsOverviewWidget
                 ->description('Submitted by the community')
                 ->icon(Heroicon::OutlinedLightBulb)
                 ->url(SkillSuggestionResource::getUrl());
+        }
+
+        if (SkillRemovalRequestResource::canViewAny()) {
+            $pending = SkillRemovalRequest::where('status', 'pending')->count();
+            $stats[] = Stat::make('Pending removal requests', $pending)
+                ->description('Awaiting review')
+                ->descriptionColor($pending > 0 ? 'warning' : 'gray')
+                ->icon(Heroicon::OutlinedExclamationTriangle)
+                ->url(SkillRemovalRequestResource::getUrl(parameters: ['filters' => ['status' => ['value' => 'pending']]]));
         }
 
         return $stats;

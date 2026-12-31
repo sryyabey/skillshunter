@@ -66,4 +66,24 @@ class SkillRemovalRequestTest extends TestCase
         $this->assertTrue($skill->refresh()->is_published);
         $this->assertSame('pending', $request->refresh()->status);
     }
+
+    public function test_dashboard_shows_pending_removals_only_to_authorized_editors(): void
+    {
+        $skill = Skill::factory()->published()->create();
+        SkillRemovalRequest::create(['skill_id' => $skill->id, 'skill_slug' => $skill->slug, 'skill_title' => $skill->title, 'name' => 'Pending owner', 'email' => 'owner@example.com', 'reason' => 'Owner']);
+        $completed = SkillRemovalRequest::create(['skill_id' => $skill->id, 'skill_slug' => $skill->slug, 'skill_title' => $skill->title, 'name' => 'Reviewed owner', 'email' => 'reviewed@example.com', 'reason' => 'Owner']);
+        $completed->forceFill(['status' => 'approved'])->save();
+        $editor = User::factory()->create();
+        $editor->assignRole(Role::firstOrCreate(['name' => 'panel_user']));
+        $editor->givePermissionTo(Permission::firstOrCreate(['name' => 'ViewAny:Skill']));
+        $this->actingAs($editor)->get(route('filament.manage.pages.dashboard'))->assertOk()->assertDontSee('Pending removal requests');
+
+        $editor->givePermissionTo(Permission::firstOrCreate(['name' => 'ViewAny:SkillSuggestion']));
+        $pendingUrl = route('filament.manage.resources.skill-removal-requests.index', ['filters' => ['status' => ['value' => 'pending']]]);
+        $this->get(route('filament.manage.pages.dashboard'))->assertOk()
+            ->assertSee('Pending removal requests')
+            ->assertSee($pendingUrl);
+        $this->get($pendingUrl)->assertOk()->assertSee('Pending owner')->assertDontSee('Reviewed owner');
+        $this->get(route('filament.manage.resources.skill-removal-requests.index'))->assertOk()->assertSee('Reviewed owner');
+    }
 }
